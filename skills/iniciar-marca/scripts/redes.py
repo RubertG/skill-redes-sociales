@@ -10,15 +10,17 @@ Formato de ficha: cabecera entre líneas `---` con `clave: valor` (valores
 en JSON, que es YAML válido) y cuerpo libre en markdown debajo.
 """
 import argparse
+import csv
 import json
 import os
 import re
+import statistics
 import sys
 import tempfile
 import uuid
 from datetime import date, datetime, timedelta
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 ESTADOS = ["entrada", "propuesto", "aprobado", "programado",
            "publicado", "archivado", "fallido"]
@@ -31,6 +33,18 @@ TRANSICIONES = {
     "publicado":  {"archivado"},
     "archivado":  set(),
 }
+FORMATOS_PUB = ["video", "historia", "foto", "carrusel"]
+IDEA_ESTADOS = ["nueva", "elegida", "convertida", "descartada", "archivada"]
+IDEA_TRANS = {
+    "nueva":      {"elegida", "convertida", "descartada", "archivada"},
+    "elegida":    {"nueva", "convertida", "descartada", "archivada"},
+    "convertida": {"archivada"},
+    "descartada": {"archivada"},
+    "archivada":  set(),
+}
+IDEA_FORMATOS = ["video", "historia", "foto", "carrusel", "otro"]
+IDEA_ORIGENES = ["nicho", "propia", "evento", "bandeja", "otro"]
+CSV_CAB = ["fecha", "canal", "de_donde_vino", "publicacion", "nota"]
 PROGRAMADORES = {"zernio", "chrome", "manual", "otro-mcp"}
 VENCIMIENTO_DEFECTO = 15
 
@@ -108,14 +122,31 @@ def escribir_ficha(ruta, datos, cuerpo=""):
     escribir_atomico(ruta, f"---\n{cab}\n---\n{cuerpo.lstrip(chr(10))}" if cuerpo else f"---\n{cab}\n---\n")
 
 
-def plazo_vencimiento(raiz):
+def leer_plazo(raiz, clave, defecto):
     ruta = os.path.join(raiz, "config", "plazos.yaml")
     if os.path.isfile(ruta):
         with open(ruta, encoding="utf-8") as f:
-            m = re.search(r"^\s*vencimiento_aprobado_dias:\s*(\d+)", f.read(), re.M)
+            m = re.search(r"^\s*" + re.escape(clave) + r":\s*(\d+)", f.read(), re.M)
             if m:
                 return int(m.group(1))
-    return VENCIMIENTO_DEFECTO
+    return defecto
+
+
+def leer_tope(raiz, nombre, defecto):
+    """Lee `topes: { ideas: 10, ... }` de config/plazos.yaml."""
+    ruta = os.path.join(raiz, "config", "plazos.yaml")
+    if os.path.isfile(ruta):
+        with open(ruta, encoding="utf-8") as f:
+            for linea in f:
+                if linea.strip().startswith("topes:"):
+                    m = re.search(re.escape(nombre) + r":\s*(\d+)", linea)
+                    if m:
+                        return int(m.group(1))
+    return defecto
+
+
+def plazo_vencimiento(raiz):
+    return leer_plazo(raiz, "vencimiento_aprobado_dias", VENCIMIENTO_DEFECTO)
 
 
 def validar_fecha(txt, campo):
@@ -304,7 +335,7 @@ def cmd_pub_nueva(raiz, a):
     if a.programador and a.programador not in PROGRAMADORES:
         raise Error(f"programador debe ser uno de {sorted(PROGRAMADORES)}")
     datos = {
-        "id": pid, "video_id": video["id"], "red": red, "estado": "entrada",
+        "id": pid, "video_id": video["id"], "red": red, "formato": a.formato, "estado": "entrada",
         "titulo": a.titulo or "", "caption": a.caption or "", "hashtags": lista(a.hashtags),
         "fecha_sugerida": validar_fecha(a.fecha_sugerida, "fecha_sugerida") if a.fecha_sugerida else "",
         "fecha_programada": "", "programador": a.programador or "", "programador_id": "",
@@ -316,7 +347,7 @@ def cmd_pub_nueva(raiz, a):
     print(pid)
 
 
-CAMPOS_EDITABLES = {"titulo", "caption", "hashtags", "fecha_sugerida", "fecha_programada",
+CAMPOS_EDITABLES = {"formato", "titulo", "caption", "hashtags", "fecha_sugerida", "fecha_programada",
                     "programador", "programador_id", "post_id"}
 
 
@@ -331,6 +362,8 @@ def cmd_pub_editar(raiz, a):
             v = lista(v)
         elif campo in ("fecha_sugerida", "fecha_programada") and v != "":
             validar_fecha(v, campo)
+        elif campo == "formato" and v not in FORMATOS_PUB:
+            raise Error(f"formato debe ser uno de {FORMATOS_PUB}")
         elif campo == "programador" and v and v not in PROGRAMADORES:
             raise Error(f"programador debe ser uno de {sorted(PROGRAMADORES)}")
         datos[campo] = v
@@ -345,8 +378,8 @@ def cmd_pub_editar(raiz, a):
 def comprobar_entrada(raiz, datos, destino, motivo=""):
     """Reglas de entrada a un estado. Lanza Error si no se cumplen."""
     _, video, _ = cargar_video(raiz, datos["video_id"])
-    if destino == "propuesto" and not datos.get("caption"):
-        raise Error("Para proponer hace falta un caption.")
+    if destino == "propuesto" and not datos.get("caption") and datos.get("formato") != "historia":
+        raise Error("Para proponer hace falta un caption (las historias no lo necesitan).")
     if destino == "propuesto" and datos.get("red") == "youtube" and not datos.get("titulo"):
         raise Error("YouTube exige título: agrégalo con pub-editar --titulo.")
     if destino in ("aprobado", "programado"):
@@ -421,7 +454,7 @@ def cmd_listar(raiz, a):
         print("(sin publicaciones)")
     for d in filas:
         f = d.get("fecha_programada") or d.get("fecha_sugerida") or "sin fecha"
-        print(f"{id_corto(d):<19} {d['estado']:<10} {f:<16} {d.get('programador') or '-':<7} {desc_video(raiz, d['video_id'])}")
+        print(f"{id_corto(d):<19} {d['estado']:<10} {d.get('formato', 'video'):<9} {f:<16} {d.get('programador') or '-':<7} {desc_video(raiz, d['video_id'])}")
 
 
 def cmd_atributos(raiz, a):
@@ -520,6 +553,269 @@ def cmd_validar(raiz, a):
         print("Todo en orden.")
 
 
+
+# ---------- ideas ----------
+
+def dir_ideas(raiz):
+    return os.path.join(raiz, "ideas")
+
+
+def todas_ideas(raiz):
+    d = dir_ideas(raiz)
+    if not os.path.isdir(d):
+        return []
+    return [(os.path.join(d, n), *leer_ficha(os.path.join(d, n))) for n in sorted(os.listdir(d)) if n.endswith(".md")]
+
+
+def cmd_idea_nueva(raiz, a):
+    vivas = [d for _, d, _ in todas_ideas(raiz) if d["estado"] in ("nueva", "elegida")]
+    tope = leer_tope(raiz, "ideas", 10)
+    if len(vivas) >= tope:
+        raise Error(f"Ya hay {len(vivas)} ideas vivas (tope {tope}). Elige, convierte o poda alguna antes (poda-listar).")
+    iid = str(uuid.uuid4())
+    datos = {
+        "id": iid, "titulo": a.titulo, "formato": a.formato, "origen": a.origen, "pilar": a.pilar or "",
+        "referencia_url": a.referencia_url or "", "gancho": a.gancho or "", "resumen": a.resumen or "",
+        "estado": "nueva", "creada": hoy().isoformat(), "video_id": "",
+    }
+    escribir_ficha(os.path.join(dir_ideas(raiz), iid + ".md"), datos)
+    print(iid)
+
+
+def cmd_idea_listar(raiz, a):
+    filas = [d for _, d, _ in todas_ideas(raiz) if (a.todas or d["estado"] in ("nueva", "elegida")) and (not a.estado or d["estado"] == a.estado)]
+    if a.json:
+        print(json.dumps(filas, ensure_ascii=False, indent=2))
+        return
+    if not filas:
+        print("(sin ideas)")
+    for d in filas:
+        print(f"{d['id'][:8]}  {d['estado']:<10} {d['formato']:<9} {d['origen']:<7} {d['creada']}  {d['titulo']}")
+
+
+def cmd_idea_estado(raiz, a):
+    iid = resolver(dir_ideas(raiz), a.idea, "idea", "ideas")
+    ruta = os.path.join(dir_ideas(raiz), iid + ".md")
+    datos, cuerpo = leer_ficha(ruta)
+    if a.estado not in IDEA_TRANS[datos["estado"]]:
+        permitidos = ", ".join(sorted(IDEA_TRANS[datos["estado"]])) or "ninguno"
+        raise Error(f"No se puede pasar de {datos['estado']} a {a.estado}. Desde {datos['estado']}: {permitidos}.")
+    if a.estado == "convertida":
+        if not a.video:
+            raise Error("Para marcar convertida indica el video con --video.")
+        datos["video_id"] = cargar_video(raiz, a.video)[1]["id"]
+    datos["estado"] = a.estado
+    escribir_ficha(ruta, datos, cuerpo)
+    print(f"{datos['id']} -> {a.estado}")
+
+
+# ---------- eventos ----------
+
+def dir_eventos(raiz):
+    return os.path.join(raiz, "eventos")
+
+
+def todos_eventos(raiz):
+    d = dir_eventos(raiz)
+    if not os.path.isdir(d):
+        return []
+    return [(os.path.join(d, n), *leer_ficha(os.path.join(d, n))) for n in sorted(os.listdir(d)) if n.endswith(".md")]
+
+
+def cmd_evento_nuevo(raiz, a):
+    validar_fecha(a.fecha, "fecha")
+    eid = str(uuid.uuid4())
+    datos = {"id": eid, "titulo": a.titulo, "fecha": a.fecha, "tipo": a.tipo or "", "lugar": a.lugar or "",
+             "nota": a.nota or "", "estado": "activo", "creado": hoy().isoformat()}
+    escribir_ficha(os.path.join(dir_eventos(raiz), eid + ".md"), datos)
+    print(eid)
+
+
+def cmd_evento_listar(raiz, a):
+    ahora = hoy()
+    filas = []
+    for _, d, _ in todos_eventos(raiz):
+        f = datetime.fromisoformat(d["fecha"]).date()
+        if not a.todos:
+            if d["estado"] != "activo" or f < ahora:
+                continue
+            if a.dias is not None and (f - ahora).days > a.dias:
+                continue
+        filas.append(d)
+    filas.sort(key=lambda d: d["fecha"])
+    if a.json:
+        print(json.dumps(filas, ensure_ascii=False, indent=2))
+        return
+    if not filas:
+        print("(sin eventos)")
+    for d in filas:
+        extra = f" · {d['lugar']}" if d["lugar"] else ""
+        print(f"{d['id'][:8]}  {d['fecha']:<16} {d['estado']:<9} {d['titulo']}{extra}")
+
+
+def cmd_evento_estado(raiz, a):
+    eid = resolver(dir_eventos(raiz), a.evento, "evento", "eventos")
+    ruta = os.path.join(dir_eventos(raiz), eid + ".md")
+    datos, cuerpo = leer_ficha(ruta)
+    datos["estado"] = a.estado
+    escribir_ficha(ruta, datos, cuerpo)
+    print(f"{datos['id']} -> {a.estado}")
+
+
+# ---------- consultas (el KPI de la marca) ----------
+
+def ruta_consultas(raiz):
+    return os.path.join(raiz, "seguimiento", "consultas.csv")
+
+
+def leer_consultas(raiz):
+    ruta = ruta_consultas(raiz)
+    if not os.path.isfile(ruta):
+        return []
+    with open(ruta, encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def cmd_consulta_registrar(raiz, a):
+    fecha = validar_fecha(a.fecha, "fecha") if a.fecha else hoy().isoformat()
+    pub = ""
+    if a.publicacion:
+        pub = cargar_pub(raiz, a.publicacion)[1]["id"]
+    filas = leer_consultas(raiz)
+    filas.append({"fecha": fecha[:10], "canal": a.canal, "de_donde_vino": a.origen or "", "publicacion": pub, "nota": a.nota or ""})
+    import io as _io
+    buf = _io.StringIO()
+    w = csv.DictWriter(buf, fieldnames=CSV_CAB, lineterminator="\n")
+    w.writeheader()
+    w.writerows(filas)
+    escribir_atomico(ruta_consultas(raiz), buf.getvalue())
+    print(f"consulta registrada ({len(filas)} en total)")
+
+
+def cmd_consulta_resumen(raiz, a):
+    desde = hoy() - timedelta(days=7 * a.semanas)
+    filas = [f for f in leer_consultas(raiz) if date.fromisoformat(f["fecha"]) > desde]
+    if not filas:
+        print(f"Sin consultas en las últimas {a.semanas} semanas.")
+        return
+    por_semana, por_canal, por_origen = {}, {}, {}
+    for f in filas:
+        d = date.fromisoformat(f["fecha"])
+        lunes = (d - timedelta(days=d.weekday())).isoformat()
+        por_semana[lunes] = por_semana.get(lunes, 0) + 1
+        por_canal[f["canal"]] = por_canal.get(f["canal"], 0) + 1
+        o = f["de_donde_vino"] or "sin dato"
+        por_origen[o] = por_origen.get(o, 0) + 1
+    print(f"{len(filas)} consultas en las últimas {a.semanas} semanas")
+    print("Por semana (lunes):", ", ".join(f"{k}: {v}" for k, v in sorted(por_semana.items())))
+    print("Por canal:", ", ".join(f"{k}: {v}" for k, v in sorted(por_canal.items(), key=lambda x: -x[1])))
+    print("De dónde vinieron:", ", ".join(f"{k}: {v}" for k, v in sorted(por_origen.items(), key=lambda x: -x[1])))
+
+
+# ---------- métricas y puntaje ----------
+
+def numero(txt):
+    try:
+        v = float(txt)
+        return int(v) if v == int(v) else v
+    except ValueError:
+        return txt
+
+
+def cmd_pub_metricas(raiz, a):
+    ruta, datos, cuerpo = cargar_pub(raiz, a.pub)
+    if datos["estado"] not in ("publicado", "archivado"):
+        raise Error(f"Solo se miden publicaciones ya publicadas (esta está en {datos['estado']}).")
+    m = datos.get("metricas") or {}
+    for par in a.set:
+        if "=" not in par:
+            raise Error(f"--set espera CLAVE=VALOR, recibí {par!r}")
+        k, v = par.split("=", 1)
+        m[k.strip()] = numero(v.strip())
+    m["medido_en"] = hoy().isoformat()
+    datos["metricas"] = m
+    anotar(datos, "métricas actualizadas")
+    escribir_ficha(ruta, datos, cuerpo)
+    print(f"{datos['id']} métricas: {json.dumps(m, ensure_ascii=False)}")
+
+
+def numeros(txt, nombre):
+    try:
+        return [float(x) for x in txt.split(",") if x.strip()]
+    except ValueError:
+        raise Error(f"{nombre} debe ser una lista de números separados por comas")
+
+
+def cmd_puntaje(raiz, a):
+    """Puntaje atípico = vistas del post ÷ mediana de los últimos posts de esa cuenta."""
+    hist = numeros(a.historial, "--historial")
+    if len(hist) < 3:
+        raise Error("Hacen falta al menos 3 posts de historial (lo ideal son 10 a 12).")
+    mediana = statistics.median(hist)
+    if mediana <= 0:
+        raise Error("La mediana del historial es 0: no se puede calcular.")
+    p = a.vistas / mediana
+    veredicto = "estudiar" if p >= a.umbral_estudiar else "mirar" if p >= a.umbral_mirar else "ignorar"
+    out = {"vistas": a.vistas, "mediana_historial": mediana, "n_historial": len(hist),
+           "puntaje": round(p, 2), "veredicto": veredicto, "avisos": []}
+    if len(hist) < 8:
+        out["avisos"].append(f"Historial corto ({len(hist)} posts): tómalo con cautela.")
+    if a.interacciones is not None:
+        if not a.historial_interacciones:
+            raise Error("Con --interacciones indica también --historial-interacciones.")
+        hi = numeros(a.historial_interacciones, "--historial-interacciones")
+        if len(hi) != len(hist):
+            raise Error("--historial-interacciones debe tener los mismos posts que --historial.")
+        ratios = [i / v for i, v in zip(hi, hist) if v > 0]
+        mr = statistics.median(ratios)
+        r = a.interacciones / a.vistas if a.vistas else 0
+        out["interaccion_post"] = round(r, 4)
+        out["interaccion_mediana"] = round(mr, 4)
+        if mr > 0 and r < 0.5 * mr:
+            out["avisos"].append("Muchas vistas con poca interacción frente a lo normal de esa cuenta: puede ser impulso pagado o una audiencia que no engancha. Desconfía.")
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+
+
+# ---------- poda ----------
+
+def edad_dias(txt):
+    return (hoy() - date.fromisoformat(txt[:10])).days
+
+
+def cmd_poda_listar(raiz, a):
+    lim_ideas = leer_plazo(raiz, "poda_ideas_dias", 30)
+    lim_pubs = leer_plazo(raiz, "archivo_publicaciones_dias", 90)
+    lim_inter = leer_plazo(raiz, "purga_interacciones_dias", 30)
+    res = {"ideas": [], "publicaciones": [], "interacciones": []}
+    for _, d, _ in todas_ideas(raiz):
+        if d["estado"] in ("nueva", "descartada") and edad_dias(d["creada"]) >= lim_ideas:
+            res["ideas"].append({"id": d["id"], "titulo": d["titulo"], "estado": d["estado"], "dias": edad_dias(d["creada"])})
+    for _, d, _ in todas_pubs(raiz):
+        if d["estado"] == "publicado" and d.get("publicado_en") and edad_dias(d["publicado_en"]) >= lim_pubs:
+            res["publicaciones"].append({"id": d["id"], "red": d["red"], "dias": edad_dias(d["publicado_en"])})
+    carpeta = os.path.join(raiz, "interacciones")
+    if os.path.isdir(carpeta):
+        ahora = datetime.combine(hoy(), datetime.min.time()).timestamp()
+        for dirpath, _, files in os.walk(carpeta):
+            for n in files:
+                ruta = os.path.join(dirpath, n)
+                dias = int((ahora - os.path.getmtime(ruta)) // 86400)
+                if dias >= lim_inter:
+                    res["interacciones"].append({"archivo": os.path.relpath(ruta, raiz), "dias": dias})
+    if a.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return
+    print(f"Ideas sin movimiento (>= {lim_ideas} días): {len(res['ideas'])}")
+    for x in res["ideas"]:
+        print(f"  {x['id'][:8]}  {x['estado']:<10} {x['dias']} días  {x['titulo']}")
+    print(f"Publicaciones para archivar (>= {lim_pubs} días): {len(res['publicaciones'])}")
+    for x in res["publicaciones"]:
+        print(f"  {x['id'][:8]}-{x['red']}  {x['dias']} días")
+    print(f"Interacciones para revisar (>= {lim_inter} días, solo locales): {len(res['interacciones'])}")
+    for x in res["interacciones"]:
+        print(f"  {x['archivo']}  {x['dias']} días")
+
+
 # ---------- CLI ----------
 
 def construir_parser():
@@ -554,6 +850,7 @@ def construir_parser():
     s = sub.add_parser("pub-nueva", help="Crea la publicación de un video en una red")
     s.add_argument("video")
     s.add_argument("--red", required=True)
+    s.add_argument("--formato", choices=FORMATOS_PUB, default="video")
     s.add_argument("--titulo", help="obligatorio en YouTube")
     s.add_argument("--caption")
     s.add_argument("--hashtags", help="separados por coma")
@@ -590,6 +887,78 @@ def construir_parser():
     s.add_argument("--sin-publicar", action="store_true", help="solo videos sin publicaciones")
     s.set_defaults(fn=cmd_video_listar)
 
+
+    s = sub.add_parser("idea-nueva", help="Guarda una idea (respeta el tope de ideas vivas)")
+    s.add_argument("--titulo", required=True)
+    s.add_argument("--formato", choices=IDEA_FORMATOS, default="video")
+    s.add_argument("--origen", choices=IDEA_ORIGENES, required=True)
+    s.add_argument("--pilar")
+    s.add_argument("--referencia-url")
+    s.add_argument("--gancho")
+    s.add_argument("--resumen")
+    s.set_defaults(fn=cmd_idea_nueva)
+
+    s = sub.add_parser("idea-listar", help="Lista ideas (por defecto solo las vivas)")
+    s.add_argument("--estado", choices=IDEA_ESTADOS)
+    s.add_argument("--todas", action="store_true")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_idea_listar)
+
+    s = sub.add_parser("idea-estado", help="Cambia el estado de una idea")
+    s.add_argument("idea")
+    s.add_argument("estado", choices=IDEA_ESTADOS)
+    s.add_argument("--video", help="obligatorio al marcar convertida")
+    s.set_defaults(fn=cmd_idea_estado)
+
+    s = sub.add_parser("evento-nuevo", help="Registra un evento o fecha importante")
+    s.add_argument("--titulo", required=True)
+    s.add_argument("--fecha", required=True, help="AAAA-MM-DD o AAAA-MM-DDTHH:MM")
+    s.add_argument("--tipo")
+    s.add_argument("--lugar")
+    s.add_argument("--nota")
+    s.set_defaults(fn=cmd_evento_nuevo)
+
+    s = sub.add_parser("evento-listar", help="Lista los próximos eventos")
+    s.add_argument("--dias", type=int, help="solo los de los próximos N días")
+    s.add_argument("--todos", action="store_true", help="incluye pasados y cancelados")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_evento_listar)
+
+    s = sub.add_parser("evento-estado", help="Activa o cancela un evento")
+    s.add_argument("evento")
+    s.add_argument("estado", choices=["activo", "cancelado"])
+    s.set_defaults(fn=cmd_evento_estado)
+
+    s = sub.add_parser("consulta-registrar", help="Anota una consulta recibida (el KPI)")
+    s.add_argument("--canal", required=True, help="whatsapp, llamada, instagram…")
+    s.add_argument("--origen", help="de dónde dice que vino (un video, un amigo, Google…)")
+    s.add_argument("--publicacion", help="id de la publicación, si se sabe")
+    s.add_argument("--fecha")
+    s.add_argument("--nota")
+    s.set_defaults(fn=cmd_consulta_registrar)
+
+    s = sub.add_parser("consulta-resumen", help="Resume las consultas de las últimas semanas")
+    s.add_argument("--semanas", type=int, default=4)
+    s.set_defaults(fn=cmd_consulta_resumen)
+
+    s = sub.add_parser("pub-metricas", help="Guarda métricas de una publicación ya publicada")
+    s.add_argument("pub")
+    s.add_argument("--set", action="append", required=True, metavar="CLAVE=VALOR")
+    s.set_defaults(fn=cmd_pub_metricas)
+
+    s = sub.add_parser("puntaje", help="Puntaje atípico de un post frente al historial de su cuenta (no usa la marca)")
+    s.add_argument("--vistas", type=float, required=True)
+    s.add_argument("--historial", required=True, help="vistas de los últimos 10 a 12 posts, separadas por comas")
+    s.add_argument("--interacciones", type=float)
+    s.add_argument("--historial-interacciones", help="interacciones de esos mismos posts")
+    s.add_argument("--umbral-mirar", type=float, default=3.0)
+    s.add_argument("--umbral-estudiar", type=float, default=5.0)
+    s.set_defaults(fn=cmd_puntaje, sin_raiz=True)
+
+    s = sub.add_parser("poda-listar", help="Candidatos a podar o archivar según los plazos")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_poda_listar)
+
     s = sub.add_parser("validar", help="Revisa todas las fichas")
     s.set_defaults(fn=cmd_validar)
     return p
@@ -598,7 +967,7 @@ def construir_parser():
 def main(argv=None):
     a = construir_parser().parse_args(argv)
     try:
-        a.fn(encontrar_raiz(a.raiz), a)
+        a.fn(None if getattr(a, "sin_raiz", False) else encontrar_raiz(a.raiz), a)
     except Error as e:
         print(f"Error: {e}", file=sys.stderr)
         sys.exit(2)

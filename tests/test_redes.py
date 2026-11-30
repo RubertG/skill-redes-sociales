@@ -371,6 +371,170 @@ class TestAtributosPorMarca(Base):
         self.assertIn("JSON", err)
 
 
+class TestIdeas(Base):
+    def idea(self, titulo="Gancho de la pregunta", **kw):
+        args = ["idea-nueva", "--titulo", titulo, "--origen", kw.get("origen", "propia")]
+        return self.run_cli(*args)
+
+    def test_crear_listar_y_cambiar_estado(self):
+        code, iid, _ = self.idea()
+        self.assertEqual(code, 0)
+        self.assertIn("Gancho", self.run_cli("idea-listar")[1])
+        self.assertEqual(self.run_cli("idea-estado", iid[:8], "elegida")[0], 0)
+        self.assertEqual(self.run_cli("idea-estado", iid[:8], "archivada")[0], 0)
+        code, _, err = self.run_cli("idea-estado", iid[:8], "nueva")
+        self.assertEqual(code, 2)
+        self.assertIn("No se puede pasar", err)
+
+    def test_tope_de_ideas_vivas(self):
+        self.escribir("config/plazos.yaml", "topes: { ideas: 2, pendientes: 10 }\n")
+        self.idea("a"); self.idea("b")
+        code, _, err = self.idea("c")
+        self.assertEqual(code, 2)
+        self.assertIn("tope 2", err)
+
+    def test_descartada_libera_cupo(self):
+        self.escribir("config/plazos.yaml", "topes: { ideas: 1 }\n")
+        _, iid, _ = self.idea("a")
+        self.run_cli("idea-estado", iid, "descartada")
+        self.assertEqual(self.idea("b")[0], 0)
+
+    def test_convertida_exige_video_existente(self):
+        _, iid, _ = self.idea()
+        code, _, err = self.run_cli("idea-estado", iid, "convertida")
+        self.assertEqual(code, 2)
+        self.assertIn("--video", err)
+        vid = self.video()
+        self.assertEqual(self.run_cli("idea-estado", iid, "convertida", "--video", vid[:8])[0], 0)
+
+    def test_origen_invalido(self):
+        code, _, _ = self.run_cli("idea-nueva", "--titulo", "x", "--origen", "inventado")
+        self.assertNotEqual(code, 0)
+
+
+class TestEventos(Base):
+    def test_solo_futuros_activos_y_ventana(self):
+        self.run_cli("evento-nuevo", "--titulo", "Pasado", "--fecha", "2026-11-20")
+        self.run_cli("evento-nuevo", "--titulo", "Cercano", "--fecha", "2026-12-05", "--lugar", "Pamplona")
+        self.run_cli("evento-nuevo", "--titulo", "Lejano", "--fecha", "2027-02-01")
+        _, out, _ = self.run_cli("evento-listar")
+        self.assertNotIn("Pasado", out)
+        self.assertIn("Cercano · Pamplona", out)
+        _, out, _ = self.run_cli("evento-listar", "--dias", "14")
+        self.assertIn("Cercano", out)
+        self.assertNotIn("Lejano", out)
+        self.assertIn("Pasado", self.run_cli("evento-listar", "--todos")[1])
+
+    def test_cancelado_no_aparece(self):
+        _, eid, _ = self.run_cli("evento-nuevo", "--titulo", "Puente", "--fecha", "2026-12-08")
+        self.run_cli("evento-estado", eid, "cancelado")
+        self.assertIn("sin eventos", self.run_cli("evento-listar")[1])
+
+    def test_fecha_invalida(self):
+        code, _, err = self.run_cli("evento-nuevo", "--titulo", "x", "--fecha", "pronto")
+        self.assertEqual(code, 2)
+
+
+class TestConsultas(Base):
+    def test_registrar_y_resumir(self):
+        os.makedirs(os.path.join(self.raiz, "seguimiento"))
+        self.run_cli("consulta-registrar", "--canal", "whatsapp", "--origen", "reel de la feria", "--fecha", "2026-11-30")
+        self.run_cli("consulta-registrar", "--canal", "llamada", "--fecha", "2026-11-26")
+        self.run_cli("consulta-registrar", "--canal", "whatsapp", "--fecha", "2026-09-01")
+        code, out, _ = self.run_cli("consulta-resumen", "--semanas", "4")
+        self.assertEqual(code, 0)
+        self.assertIn("2 consultas", out)
+        self.assertIn("whatsapp: 1", out)
+        self.assertIn("sin dato: 1", out)
+
+    def test_conserva_comas_y_comillas(self):
+        self.run_cli("consulta-registrar", "--canal", "whatsapp", "--nota", 'dijo "hola", y preguntó fechas')
+        filas = redes.leer_consultas(self.raiz)
+        self.assertEqual(filas[0]["nota"], 'dijo "hola", y preguntó fechas')
+
+    def test_publicacion_inexistente(self):
+        self.pub(self.video())
+        code, _, err = self.run_cli("consulta-registrar", "--canal", "x", "--publicacion", "zzzzzzzz-instagram")
+        self.assertEqual(code, 2)
+
+
+class TestMetricasYPuntaje(Base):
+    def test_metricas_solo_si_publicada(self):
+        pid = self.pub(self.video())
+        code, _, err = self.run_cli("pub-metricas", pid, "--set", "vistas=100")
+        self.assertEqual(code, 2)
+        self.assertIn("ya publicadas", err)
+
+    def test_metricas_numericas(self):
+        pid = self.pub(self.video())
+        self.estado(pid, "propuesto"); self.estado(pid, "aprobado")
+        self.run_cli("pub-editar", pid, "--fecha-programada", "2026-12-05", "--programador", "manual")
+        self.estado(pid, "programado")
+        self.run_cli("pub-estado", pid, "publicado", "--motivo", "confirmado")
+        self.run_cli("pub-metricas", pid, "--set", "vistas=1500", "--set", "likes=80.5", "--set", "nota=bien")
+        m = self.ficha(pid)["metricas"]
+        self.assertEqual(m["vistas"], 1500)
+        self.assertEqual(m["likes"], 80.5)
+        self.assertEqual(m["nota"], "bien")
+
+    def test_puntaje_estudiar_y_mirar_e_ignorar(self):
+        hist = "1000,1000,1000,1000,1000,1000,1000,1000"
+        self.assertEqual(json.loads(self.run_cli("puntaje", "--vistas", "6000", "--historial", hist)[1])["veredicto"], "estudiar")
+        self.assertEqual(json.loads(self.run_cli("puntaje", "--vistas", "3500", "--historial", hist)[1])["veredicto"], "mirar")
+        self.assertEqual(json.loads(self.run_cli("puntaje", "--vistas", "1500", "--historial", hist)[1])["veredicto"], "ignorar")
+
+    def test_puntaje_usa_la_mediana_no_el_promedio(self):
+        out = json.loads(self.run_cli("puntaje", "--vistas", "5000", "--historial", "100,100,100,100,100,100,100,100000")[1])
+        self.assertEqual(out["mediana_historial"], 100)
+
+    def test_puntaje_historial_corto_y_aviso(self):
+        out = json.loads(self.run_cli("puntaje", "--vistas", "100", "--historial", "10,20,30")[1])
+        self.assertTrue(any("corto" in a for a in out["avisos"]))
+        self.assertEqual(self.run_cli("puntaje", "--vistas", "1", "--historial", "10,20")[0], 2)
+
+    def test_puntaje_alerta_de_interaccion(self):
+        hist = "1000,1000,1000,1000,1000,1000,1000,1000"
+        inter = "80,80,80,80,80,80,80,80"
+        out = json.loads(self.run_cli("puntaje", "--vistas", "20000", "--historial", hist,
+                                      "--interacciones", "300", "--historial-interacciones", inter)[1])
+        self.assertTrue(any("poca interacción" in a for a in out["avisos"]))
+
+    def test_puntaje_funciona_sin_marca(self):
+        # no exige config/marca.yaml
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            redes.main(["--raiz", "/ruta/que/no/existe", "puntaje", "--vistas", "10", "--historial", "1,2,3"])
+        self.assertIn("puntaje", out.getvalue())
+
+
+class TestPodaYFormato(Base):
+    def test_poda_lista_lo_viejo(self):
+        self.escribir("config/plazos.yaml", "poda_ideas_dias: 30\narchivo_publicaciones_dias: 90\npurga_interacciones_dias: 30\n")
+        self.run_cli("idea-nueva", "--titulo", "Vieja", "--origen", "propia")
+        os.environ["REDES_HOY"] = "2027-01-15"
+        self.run_cli("idea-nueva", "--titulo", "Reciente", "--origen", "propia")
+        os.makedirs(os.path.join(self.raiz, "interacciones"))
+        self.escribir("interacciones/viejo.md", "x")
+        os.utime(os.path.join(self.raiz, "interacciones", "viejo.md"), (0, 0))
+        code, out, _ = self.run_cli("poda-listar", "--json")
+        res = json.loads(out)
+        self.assertEqual([i["titulo"] for i in res["ideas"]], ["Vieja"])
+        self.assertEqual(len(res["interacciones"]), 1)
+
+    def test_historia_no_exige_caption(self):
+        code, pid, _ = self.run_cli("pub-nueva", self.video(), "--red", "instagram", "--formato", "historia")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.estado(pid, "propuesto")[0], 0)
+
+    def test_video_si_exige_caption(self):
+        pid = self.pub(self.video(), caption="")
+        self.assertEqual(self.estado(pid, "propuesto")[0], 2)
+
+    def test_formato_invalido(self):
+        pid = self.pub(self.video())
+        self.assertEqual(self.run_cli("pub-editar", pid, "--formato", "podcast")[0], 2)
+
+
 class TestFicha(Base):
     def test_roundtrip_unicode(self):
         ruta = os.path.join(self.raiz, "x.md")
