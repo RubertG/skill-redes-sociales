@@ -21,7 +21,7 @@ Se llama desde la raíz de la marca. Las ideas se guardan con `python tools/rede
 
 Pregunta una sola cosa si hace falta: restricciones de hoy (tiempo, qué se puede grabar, ánimo). No hagas un cuestionario.
 
-Entrega por defecto 5 propuestas, mezclando formatos. Cada una con:
+Entrega las propuestas que el contexto justifique (por lo general entre 3 y 8, sin tope fijo; no rellenes), mezclando formatos y **ordenadas de mayor a menor respaldo**: primero las apoyadas en evidencia propia o en un evento cercano, luego las que dependen de una referencia o de una corazonada. Cada una con:
 
 - **Título** corto.
 - **Formato y duración:** video, foto, carrusel o historia.
@@ -32,7 +32,7 @@ Entrega por defecto 5 propuestas, mezclando formatos. Cada una con:
 - **Riesgos:** qué atributos de la marca va a tocar (permisos, música, datos, etc.).
 - **Origen:** de dónde viene (pilar, evento, referencia con enlace, material existente).
 
-Calidad: lo genérico no sirve. "Haz un detrás de cámaras" no es una idea; "graba los 20 segundos antes de salir al escenario, con el cantante diciendo qué le da miedo" sí. Incluye siempre una o dos propuestas más arriesgadas y márcalas. Respeta la voz de la marca y `nunca-se-publica.md`. No propongas nada que dependa de algo que la marca no puede hacer.
+Calidad: lo genérico no sirve. "Haz un detrás de cámaras" no es una idea; "graba los 20 segundos antes de salir al escenario, con el cantante diciendo qué le da miedo" sí. Incluye siempre una o dos propuestas más arriesgadas y márcalas. El orden es una sugerencia: la persona elige qué grabar y qué gancho usar, y puede pedir más, variaciones de un gancho o una tanda totalmente creativa tuya; en ese caso invéntalas con libertad y di que son ocurrencias tuyas, sin respaldo de datos. Se afinan conversando. Respeta la voz de la marca y `nunca-se-publica.md`. No propongas nada que dependa de algo que la marca no puede hacer.
 
 ## Después
 

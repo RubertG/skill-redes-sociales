@@ -1,6 +1,6 @@
 ---
 name: investigar-nicho
-description: Investiga cuentas parecidas a la marca, detecta publicaciones que rindieron mucho más de lo normal en su cuenta, explica por qué y devuelve ideas adaptadas y originales. Usar al empezar, una vez al mes o cuando falten ideas.
+description: Investiga cuentas parecidas a la marca, detecta publicaciones que rindieron mucho más de lo normal en su cuenta, explica por qué y devuelve ideas adaptadas y originales, ordenadas de mayor a menor respaldo. Usar al empezar, una vez al mes o cuando falten ideas.
 ---
 
 # investigar-nicho
@@ -56,8 +56,9 @@ Primera vez, una vez al mes (la primera semana) o cuando queden menos de 3 ideas
    - **Por qué creemos que funcionó:** como hipótesis, nunca como hecho.
    - **Qué se puede adaptar y qué no** para esta marca.
 7. Propón ideas para elegir:
-   - **Hasta 5 adaptadas** (no rellenes: si solo una publicación pasó el filtro, entrega solo las que salgan de ella y dilo): toman la estructura o el gancho de lo estudiado y lo llevan al contenido de la marca. Cada una con enlace a la fuente, qué se toma, qué cambia, pilar, formato y riesgos.
-   - **5 originales:** salen de los pilares, de los próximos eventos (`python tools/redes.py evento-listar --dias 21`), de preguntas que hace la audiencia o de huecos en el calendario. No derivan de las referencias.
+   - **Adaptadas** (las que den los hallazgos, sin cupo fijo y sin rellenar: si solo una publicación pasó el filtro, entrega solo las que salgan de ella y dilo): toman la estructura o el gancho de lo estudiado y lo llevan al contenido de la marca. Cada una con enlace a la fuente, el puntaje de la publicación que la inspira, qué se toma, qué cambia, pilar, formato y riesgos.
+   - **Orden y decisión:** preséntalas en una sola lista de mayor a menor respaldo (primero las adaptadas con más puntaje, luego las demás según su fuerza), con el puntaje a la vista cuando exista. El orden es una sugerencia: la persona decide cuáles le gustan y qué gancho usar, aunque no sea el primero. Si pide más, otra tanda o una variación de un gancho, genera nuevas con tu propia creatividad, marcando que no vienen de un hallazgo. Esto se va afinando en la conversación.
+   - **Originales** (las que salgan, sin cupo fijo): salen de los pilares, de los próximos eventos (`python tools/redes.py evento-listar --dias 21`), de preguntas que hace la audiencia o de huecos en el calendario. No derivan de las referencias.
 8. Lo que la persona elija se guarda con:
    ```
    python tools/redes.py idea-nueva --titulo "..." --formato video --origen nicho --pilar "..." --referencia-url URL --gancho "..." --resumen "..."
