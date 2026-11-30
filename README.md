@@ -14,7 +14,8 @@ Primer caso de uso: la banda "tamakun y sus muchachos". Segundo caso (para proba
 | `docs/diseno.md` | Decisiones de diseño, modelo de datos, estados y modos de publicación |
 | `docs/pendientes.md` | Lo que falta construir y verificar |
 | `deck/` | Presentación explicativa (por rehacer) |
-| `tools/` | Herramientas de apoyo (`redes.py`, por escribir) |
+| `tools/` | `redes.py`: CLI sin dependencias que escribe las fichas y aplica las reglas de estado |
+| `tests/` | Pruebas: `python3 -m unittest discover -s tests` |
 
 ## Skills
 

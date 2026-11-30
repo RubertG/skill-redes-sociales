@@ -1,7 +1,7 @@
 # Pendientes
 
 ## Por construir
-- [ ] `tools/redes.py` (única herramienta que escribe fichas)
+- [x] `tools/redes.py` (única herramienta que escribe fichas), con tests en `tests/`
 - [ ] Skills operativas (ver README)
 - [ ] Rehacer el deck con las decisiones actuales
 - [ ] Prueba de reutilización con la marca ficticia de cabañas
