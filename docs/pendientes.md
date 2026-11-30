@@ -1,0 +1,15 @@
+# Pendientes
+
+## Por construir
+- [ ] `tools/redes.py` (única herramienta que escribe fichas)
+- [ ] Skills operativas (ver README)
+- [ ] Rehacer el deck con las decisiones actuales
+- [ ] Prueba de reutilización con la marca ficticia de cabañas
+
+## Por verificar
+- [ ] Seguridad de tokens de Zernio
+- [ ] Publicación real en las cuatro redes
+- [ ] Verificación del canal de YouTube por teléfono
+- [ ] Si el detector de Meta marca las adaptaciones de la banda
+- [ ] Si Meta exige un gasto mínimo en pauta
+- [ ] Modo `chrome`: estabilidad de las interfaces nativas

@@ -1,0 +1,19 @@
+# Secretos
+.env
+.env.*
+*.pem
+
+# Videos y material pesado (van a Drive, no a Git)
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.m4v
+material-bruto/
+interacciones/
+
+# Sistema
+.DS_Store
+Thumbs.db
+*.tmp
