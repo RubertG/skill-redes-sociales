@@ -27,7 +27,6 @@ TRANSICIONES = {
     "publicado":  {"archivado"},
     "archivado":  set(),
 }
-MUSICA = {"propia", "adaptacion", "ajena", "sin_musica"}
 PROGRAMADORES = {"zernio", "chrome", "manual", "otro-mcp"}
 VENCIMIENTO_DEFECTO = 15
 
@@ -127,6 +126,53 @@ def lista(txt):
     return [x.strip().lstrip("#") for x in txt.split(",") if x.strip()] if txt else []
 
 
+# ---------- atributos de video definidos por la marca ----------
+
+def cargar_atributos(raiz):
+    """Lee config/atributos.json: lo que cada marca quiere registrar de un video
+    (p. ej. música para una banda; permisos y datos del inmueble para una inmobiliaria).
+    Formato: {"atributos": [{"clave", "pregunta", "opciones"?, "obligatorio"?, "avisos"?}]}"""
+    ruta = os.path.join(raiz, "config", "atributos.json")
+    if not os.path.isfile(ruta):
+        return []
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            lista_ = json.load(f).get("atributos", [])
+    except ValueError as e:
+        raise Error(f"config/atributos.json no es un JSON válido: {e}")
+    for x in lista_:
+        if not re.fullmatch(r"[a-z][a-z0-9_]*", x.get("clave", "")):
+            raise Error(f"config/atributos.json: clave inválida {x.get('clave')!r} (minúsculas, números y _)")
+    return lista_
+
+
+def resolver_atributos(raiz, pares):
+    """Convierte ['clave=valor', ...] en dict validado contra la definición de la marca."""
+    definidos = {x["clave"]: x for x in cargar_atributos(raiz)}
+    dado = {}
+    for par in pares or []:
+        if "=" not in par:
+            raise Error(f"--attr espera CLAVE=VALOR, recibí: {par!r}")
+        k, v = par.split("=", 1)
+        k, v = k.strip(), v.strip()
+        if not definidos:
+            raise Error("Esta marca no define atributos de video (falta config/atributos.json).")
+        if k not in definidos:
+            raise Error(f"Atributo desconocido {k!r}. Definidos: {', '.join(sorted(definidos))}")
+        ops = definidos[k].get("opciones")
+        if ops and v not in ops:
+            raise Error(f"{k} debe ser uno de {ops}, recibí {v!r}")
+        dado[k] = v
+    faltan = [k for k, x in definidos.items() if x.get("obligatorio") and k not in dado]
+    if faltan:
+        raise Error("Faltan atributos obligatorios: " + ", ".join(faltan))
+    for k, v in dado.items():
+        aviso = (definidos[k].get("avisos") or {}).get(v)
+        if aviso:
+            print(f"Aviso ({k}={v}): {aviso}", file=sys.stderr)
+    return dado
+
+
 # ---------- acceso a fichas ----------
 
 def dir_videos(raiz):
@@ -188,14 +234,13 @@ def anotar(datos, texto):
 # ---------- comandos ----------
 
 def cmd_video_nuevo(raiz, a):
-    if a.musica not in MUSICA:
-        raise Error(f"musica debe ser una de {sorted(MUSICA)}")
+    atributos = resolver_atributos(raiz, a.attr)
     vid = str(uuid.uuid4())
     datos = {
         "id": vid, "descripcion": a.descripcion, "idea_central": a.idea_central or "",
         "origen": a.origen or "", "drive_url": a.drive_url or "",
         "ruta_local": a.ruta_local or "", "evento_id": a.evento or "",
-        "musica": a.musica, "aptitud": "pendiente", "aptitud_fecha": "",
+        "atributos": atributos, "aptitud": "pendiente", "aptitud_fecha": "",
         "creado": hoy().isoformat(),
     }
     escribir_ficha(os.path.join(dir_videos(raiz), vid + ".md"), datos)
@@ -335,6 +380,10 @@ def cmd_listar(raiz, a):
         print(f"{id_corto(d):<19} {d['estado']:<10} {f:<16} {d.get('programador') or '-':<7} {desc_video(raiz, d['video_id'])}")
 
 
+def cmd_atributos(raiz, a):
+    print(json.dumps({"atributos": cargar_atributos(raiz)}, ensure_ascii=False, indent=2))
+
+
 def cmd_video_listar(raiz, a):
     d = dir_videos(raiz)
     if not os.path.isdir(d):
@@ -351,7 +400,8 @@ def cmd_video_listar(raiz, a):
             continue
         n += 1
         desc = v["descripcion"] if len(v["descripcion"]) <= 34 else v["descripcion"][:33] + "…"
-        print(f"{v['id'][:8]:<9} {v['musica']:<10} aptitud={v['aptitud']:<9} {desc:<34} {', '.join(redes_v) or 'sin publicaciones'}")
+        attrs = " ".join(f"{k}={x}" for k, x in (v.get("atributos") or {}).items()) or "-"
+        print(f"{v['id'][:8]:<9} aptitud={v['aptitud']:<9} {desc:<34} {attrs} | {', '.join(redes_v) or 'sin publicaciones'}")
     if n == 0:
         print("(ningún video)")
 
@@ -438,7 +488,8 @@ def construir_parser():
     s.add_argument("--drive-url")
     s.add_argument("--ruta-local")
     s.add_argument("--evento")
-    s.add_argument("--musica", required=True, choices=sorted(MUSICA))
+    s.add_argument("--attr", action="append", metavar="CLAVE=VALOR",
+                   help="atributo definido por la marca en config/atributos.json (repetible)")
     s.set_defaults(fn=cmd_video_nuevo)
 
     s = sub.add_parser("video-aptitud", help="Firma (o quita) la aptitud de un video")
@@ -477,6 +528,9 @@ def construir_parser():
     s = sub.add_parser("vencer", help="Devuelve a propuesto los aprobados que superaron el plazo")
     s.add_argument("--dry-run", action="store_true")
     s.set_defaults(fn=cmd_vencer)
+
+    s = sub.add_parser("atributos", help="Muestra los atributos de video que define la marca")
+    s.set_defaults(fn=cmd_atributos)
 
     s = sub.add_parser("video-listar", help="Lista los videos y sus publicaciones")
     s.add_argument("--sin-publicar", action="store_true", help="solo videos sin publicaciones")

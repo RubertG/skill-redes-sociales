@@ -1,4 +1,5 @@
 import io
+import json
 import os
 import sys
 import tempfile
@@ -15,6 +16,10 @@ class Base(unittest.TestCase):
         self.raiz = self.tmp.name
         os.makedirs(os.path.join(self.raiz, "config"))
         self.escribir("config/marca.yaml", "redes: {}\n")
+        self.escribir("config/atributos.json", json.dumps({"atributos": [
+            {"clave": "musica", "pregunta": "¿Qué música suena?", "obligatorio": True,
+             "opciones": ["propia", "adaptacion", "ajena", "sin_musica"],
+             "avisos": {"ajena": "No se puede promocionar con música licenciada."}}]}))
         os.environ["REDES_HOY"] = "2026-12-01"
 
     def escribir(self, rel, texto):
@@ -36,7 +41,7 @@ class Base(unittest.TestCase):
         return code, out.getvalue().strip(), err.getvalue().strip()
 
     def video(self, musica="propia", firmar=True):
-        code, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Ensayo de merengue", "--musica", musica)
+        code, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Ensayo de merengue", "--attr", f"musica={musica}")
         self.assertEqual(code, 0)
         if firmar:
             self.run_cli("video-aptitud", vid, "--firmar")
@@ -102,9 +107,10 @@ class TestFlujo(Base):
         self.assertEqual(code, 2)
         self.assertIn("fecha_programada", err)
 
-    def test_musica_invalida(self):
-        code, _, _ = self.run_cli("video-nuevo", "--descripcion", "x", "--musica", "cualquiera")
-        self.assertNotEqual(code, 0)
+    def test_atributo_con_opcion_invalida(self):
+        code, _, err = self.run_cli("video-nuevo", "--descripcion", "x", "--attr", "musica=cualquiera")
+        self.assertEqual(code, 2)
+        self.assertIn("debe ser uno de", err)
 
     def test_publicacion_duplicada(self):
         vid = self.video()
@@ -225,6 +231,55 @@ class TestAjustes(Base):
         sin = self.run_cli("video-listar", "--sin-publicar")[1].splitlines()
         self.assertEqual(len(sin), 1)
         self.assertIn("sin publicaciones", sin[0])
+
+
+class TestAtributosPorMarca(Base):
+    def test_obligatorio_faltante(self):
+        code, _, err = self.run_cli("video-nuevo", "--descripcion", "x")
+        self.assertEqual(code, 2)
+        self.assertIn("musica", err)
+
+    def test_atributo_desconocido(self):
+        code, _, err = self.run_cli("video-nuevo", "--descripcion", "x", "--attr", "musica=propia", "--attr", "precio=alto")
+        self.assertEqual(code, 2)
+        self.assertIn("desconocido", err)
+
+    def test_aviso_se_muestra_por_stderr_y_el_id_sigue_limpio(self):
+        code, out, err = self.run_cli("video-nuevo", "--descripcion", "x", "--attr", "musica=ajena")
+        self.assertEqual(code, 0)
+        self.assertIn("licenciada", err)
+        self.assertNotIn("Aviso", out)
+
+    def test_marca_sin_atributos_no_exige_nada(self):
+        os.remove(os.path.join(self.raiz, "config", "atributos.json"))
+        code, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Casa de dos pisos en Chinácota")
+        self.assertEqual(code, 0)
+        code, _, err = self.run_cli("video-nuevo", "--descripcion", "x", "--attr", "musica=propia")
+        self.assertEqual(code, 2)
+        self.assertIn("no define atributos", err)
+
+    def test_otra_marca_define_sus_propios_atributos(self):
+        self.escribir("config/atributos.json", json.dumps({"atributos": [
+            {"clave": "personas_en_cuadro", "pregunta": "¿Aparecen personas?", "obligatorio": True,
+             "opciones": ["ninguna", "con_permiso", "sin_permiso"],
+             "avisos": {"sin_permiso": "No publicar: falta permiso."}},
+            {"clave": "datos_verificados", "pregunta": "¿Precio y medidas verificados?", "opciones": ["si", "no"]}]}))
+        code, _, _ = self.run_cli("video-nuevo", "--descripcion", "Recorrido cabaña", "--attr", "personas_en_cuadro=ninguna", "--attr", "datos_verificados=si")
+        self.assertEqual(code, 0)
+        code, out, _ = self.run_cli("video-listar")
+        self.assertIn("personas_en_cuadro=ninguna", out)
+        self.assertNotIn("musica", out)
+
+    def test_comando_atributos(self):
+        code, out, _ = self.run_cli("atributos")
+        self.assertEqual(code, 0)
+        self.assertEqual(json.loads(out)["atributos"][0]["clave"], "musica")
+
+    def test_json_roto(self):
+        self.escribir("config/atributos.json", "{no es json")
+        code, _, err = self.run_cli("video-nuevo", "--descripcion", "x")
+        self.assertEqual(code, 2)
+        self.assertIn("JSON", err)
 
 
 class TestFicha(Base):

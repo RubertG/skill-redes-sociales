@@ -4,6 +4,7 @@
 - Claude propone, la persona decide. Sin aprobación humana no se publica ni se gasta.
 - Un repo por marca. La skill es reutilizable; los datos de marca no viven aquí.
 - Sin panel visual por ahora. Carpetas y fichas `.md` con cabecera YAML. Panel (V2) y multimarca (V3) quedan como opciones futuras.
+- Nada en el núcleo es específico de un sector. Lo propio de cada marca (música, permisos, datos del inmueble, etc.) vive en sus archivos de `config/` y `marca/`.
 - Una sola persona opera cada marca. Si un token vence o se pierde el 2FA, no se publica hasta recuperarlo.
 
 ## Capas de reutilización
@@ -12,7 +13,7 @@
 3. Datos de marca: KPI, voz, pilares, aptitud, plazos, assets.
 
 ## Modelo de datos
-- Ficha de video: id, descripción, idea central, origen, ruta o URL de Drive, compromiso o evento, música (propia, adaptación, ajena, sin música), aptitud firmada.
+- Ficha de video: id, descripción, idea central, origen, ruta o URL de Drive, compromiso o evento, atributos definidos por la marca (`config/atributos.json`; una banda registra música, una inmobiliaria registra permisos de personas y datos verificados), aptitud firmada.
 - Publicación (una por video y red): video_id, red, estado, caption, hashtags, fecha sugerida, fecha programada, programador_id, post_id, métricas.
 - Estados: entrada, propuesto, aprobado, programado, publicado, archivado, fallido.
 - Aprobado vence a los 15 días (cuenta solo hasta programado) y vuelve a propuesto.
@@ -33,7 +34,7 @@ Sin verificar: cómo guarda Zernio los tokens y su postura de seguridad; y si Cl
 ## Pauta
 - Meta: MCP oficial (solo anuncios). Claude analiza y redacta; la persona activa.
 - TikTok: Ads Manager exige mínimos altos. Se usa Promote dentro de la app, a mano. Claude prepara qué impulsar, cuánto y por qué.
-- Meta bloquea promocionar Reels con música licenciada. Se evalúa en el flujo de cada video.
+- Cada marca decide qué riesgos clasifica por video. Ejemplo de la banda: Meta bloquea promocionar Reels con música licenciada, y eso se evalúa en el flujo de cada video, no antes.
 
 ## TikTok
 Cambiar a cuenta de empresa es gratis y sin documentos. La verificación de empresa es otro trámite y no hace falta. Si no se puede, TikTok publica por la vía de app de desarrollador, sin bandeja de comentarios y mensajes.

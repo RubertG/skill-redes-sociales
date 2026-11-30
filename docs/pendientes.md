@@ -4,7 +4,8 @@
 - [x] `tools/redes.py` (única herramienta que escribe fichas), con tests en `tests/`
 - [ ] Skills operativas (ver README)
 - [ ] Rehacer el deck con las decisiones actuales
-- [ ] Prueba de reutilización con la marca ficticia de cabañas
+- [ ] Prueba de reutilización con la marca ficticia de cabañas (atributos propios, sin música)
+- [ ] Confirmar parámetros de `posts_create` en Zernio: fecha absoluta, aprobación obligatoria
 
 ## Por verificar
 - [ ] Seguridad de tokens de Zernio

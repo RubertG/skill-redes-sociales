@@ -89,11 +89,31 @@ Propón 3 a 5 pilares a partir de lo que la marca hace y deja que la persona los
 
 ## Ronda 7 · Riesgos y aptitud
 
-Propón un catálogo de riesgos según el tipo de marca. Ejemplos: música con derechos, menores en cámara, marcas visibles, permisos del contratante, promesas de precio, imágenes de terceros. De cada uno surgen las condiciones de aptitud de un video: la ficha lleva una aptitud firmada por la persona antes de pasar a aprobado.
+Propón un catálogo de riesgos según el tipo de marca y deja que la persona lo ajuste. Los riesgos cambian por negocio:
+
+- Una banda: música con derechos, menores en cámara, marcas visibles, permisos del contratante.
+- Una inmobiliaria o agencia de cabañas: personas en cuadro y su permiso, datos del inmueble sin verificar (precio, medidas, disponibilidad), vecinos o placas visibles, fotos de terceros.
+- Una tienda: precios y promociones vigentes, productos con garantía o regulación, reseñas de clientes.
+
+De cada riesgo surgen las condiciones de aptitud de un video: la ficha lleva una aptitud firmada por la persona antes de pasar a aprobado.
+
+Después separa dos tipos de riesgo:
+
+1. **Propiedades que se pueden clasificar al registrar el video** (por ejemplo "música: propia, adaptación, ajena, sin música", o "personas en cuadro: ninguna, con permiso, sin permiso"). Conviértelas en atributos de video. Pregunta por cada una: clave corta, pregunta, opciones, si es obligatoria y qué aviso mostrar cuando se elija una opción de riesgo. Guárdalas en `config/atributos.json`:
+
+```json
+{"atributos": [
+  {"clave": "personas_en_cuadro", "pregunta": "¿Aparecen personas?", "obligatorio": true,
+   "opciones": ["ninguna", "con_permiso", "sin_permiso"],
+   "avisos": {"sin_permiso": "No publicar sin permiso firmado."}}
+]}
+```
+
+2. **Reglas generales que solo se confirman al firmar la aptitud.** Van en `marca/aptitud.md` como lista de casillas.
+
+No inventes atributos que la marca no necesita: si la marca no tiene ninguno, deja el archivo con `{"atributos": []}`. No exijas pruebas previas de nada: cada riesgo se evalúa en el flujo de cada video. Si el riesgo toca derechos o temas legales, di que no es asesoría legal.
 
 Pregunta aparte: ¿qué nunca se publica? Da sugerencias y un campo de texto libre. Guarda en `marca/aptitud.md` y `marca/nunca-se-publica.md`.
-
-Si la marca usa música: pregunta si es propia, adaptación, ajena o sin música. Eso es el campo `musica` de cada video. No exijas pruebas previas. Se evalúa en el flujo de cada video. Advierte que Meta bloquea promocionar Reels con música licenciada y que no es asesoría legal.
 
 ## Ronda 8 · Módulos
 
@@ -135,7 +155,7 @@ Crea:
 ```
 <marca>/
   CLAUDE.md             # reglas, defaults, modo de cada red, índice
-  config/               # marca.yaml, plazos.yaml
+  config/               # marca.yaml, plazos.yaml, atributos.json
   marca/                # identidad, kpi, audiencia, voz, pilares, aptitud, nunca-se-publica
   videos/               # una ficha .md por video (cabecera YAML)
   publicaciones/        # una ficha por video y red

@@ -21,14 +21,24 @@ Si `validar` devuelve problemas, resuélvelos primero. Si hay avisos de programa
 
 ### zernio
 1. Lee el campo `mcp` de `config/marca.yaml` y comprueba que ese servidor esté conectado. Si no lo está, detente y dilo: nada se programa. Usa solo ese servidor, nunca otro de Zernio.
-2. No dependas de nombres fijos de herramientas. Busca con `search_tools` lo que necesites (crear publicación, subir medio, listar publicaciones, listar cuentas) y ejecútalo con `call_tool`.
-3. Confirma que la cuenta de la red esté conectada antes de enviar.
-4. Crea la publicación con aprobación obligatoria (`requiresApproval: true`) y la fecha por red. La persona da el clic final aprobando en Zernio.
-5. Con la respuesta:
+2. Herramientas que expone Zernio (verificadas en la conexión de la banda; si el servidor cambia, descúbrelas con `search_tools` y ejecútalas con `call_tool`):
+   - Crear: `posts_create` (modos borrador `is_draft`, publicar ya `publish_now` y programar `schedule_minutes`; acepta `media_urls` y `title`) y `posts_cross_post` (varias redes a la vez).
+   - Revisar antes de crear: `validate_post` y `validate_media`.
+   - Subir un video propio: `media_generate_upload_link` y luego `media_check_upload_status`.
+   - Consultar: `posts_list` (filtra por `draft`, `scheduled`, `published`, `failed`), `posts_get`, `posts_list_failed`.
+   - Gestionar: `posts_update`, `posts_edit_post`, `posts_delete`, `posts_unpublish_post`, `posts_retry`, `posts_retry_all_failed`.
+3. Prohibido: nunca uses `publish_now`, `posts_publish_now` ni `posts_cross_post` en modo inmediato. Esta skill solo programa o deja borradores.
+4. Antes de crear: confirma con `posts_list` o la herramienta de cuentas que la cuenta de esa red esté conectada, sube el video con el enlace de subida si solo existe en el equipo, y pasa `validate_media` y `validate_post`.
+5. Programar:
+   - `schedule_minutes` es relativo a ahora. Calcula los minutos desde este momento hasta `fecha_programada` (hora de Bogotá, a menos que `config/marca.yaml` diga otra zona). Si la herramienta ofrece una fecha absoluta, úsala.
+   - Tras crear, lee la publicación con `posts_get` y comprueba que la hora programada sea la que se quería. Si no coincide, corrige con `posts_update` antes de seguir.
+   - Si `posts_create` ofrece una opción de aprobación obligatoria (por ejemplo `requiresApproval`), actívala. Si no la ofrece, el control humano es la confirmación explícita de la lista antes de programar, y la persona puede pedir `is_draft` para dar un último clic en Zernio.
+6. Con la respuesta:
    ```
    python tools/redes.py pub-editar ID --fecha-programada FECHA --programador-id ID_DE_ZERNIO
+   python tools/redes.py pub-estado ID programado
    ```
-   Pasa a `programado` solo cuando Zernio la muestre como programada, no mientras espere la aprobación. Si queda pendiente, deja la publicación en `aprobado`, avisa "falta tu clic en Zernio" y el vencimiento sigue corriendo.
+   Si la publicación quedó en borrador o esperando aprobación en Zernio, déjala en `aprobado` y avisa "falta tu clic en Zernio": el vencimiento sigue corriendo.
 
 ### chrome
 1. Abre en el navegador de la persona (Claude in Chrome o el integrado, el que ella elija) el programador nativo de la red: Meta Business Suite para Instagram y Facebook, el cargador web de TikTok, YouTube Studio.
@@ -47,7 +57,7 @@ En los tres modos la ficha refleja lo que realmente ocurrió, nunca lo que se pr
 
 Para cada publicación en `programado`, compara con la realidad según su modo:
 
-- zernio: consulta el estado en Zernio (publicada, fallida, reprogramada, eliminada).
+- zernio: consulta con `posts_list` (`scheduled`, `published`, `failed`) y `posts_get`. Para fallidas usa `posts_list_failed`; `posts_retry` solo con confirmación de la persona.
 - chrome: lee el calendario nativo de la red.
 - manual: pregunta a la persona.
 
