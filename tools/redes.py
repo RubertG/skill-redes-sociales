@@ -272,7 +272,7 @@ def cmd_pub_nueva(raiz, a):
         raise Error(f"programador debe ser uno de {sorted(PROGRAMADORES)}")
     datos = {
         "id": pid, "video_id": video["id"], "red": red, "estado": "entrada",
-        "caption": a.caption or "", "hashtags": lista(a.hashtags),
+        "titulo": a.titulo or "", "caption": a.caption or "", "hashtags": lista(a.hashtags),
         "fecha_sugerida": validar_fecha(a.fecha_sugerida, "fecha_sugerida") if a.fecha_sugerida else "",
         "fecha_programada": "", "programador": a.programador or "", "programador_id": "",
         "post_id": "", "aprobado_en": "", "publicado_en": "", "metricas": {},
@@ -283,7 +283,7 @@ def cmd_pub_nueva(raiz, a):
     print(pid)
 
 
-CAMPOS_EDITABLES = {"caption", "hashtags", "fecha_sugerida", "fecha_programada",
+CAMPOS_EDITABLES = {"titulo", "caption", "hashtags", "fecha_sugerida", "fecha_programada",
                     "programador", "programador_id", "post_id"}
 
 
@@ -314,6 +314,8 @@ def comprobar_entrada(raiz, datos, destino):
     _, video, _ = cargar_video(raiz, datos["video_id"])
     if destino == "propuesto" and not datos.get("caption"):
         raise Error("Para proponer hace falta un caption.")
+    if destino == "propuesto" and datos.get("red") == "youtube" and not datos.get("titulo"):
+        raise Error("YouTube exige título: agrégalo con pub-editar --titulo.")
     if destino == "aprobado" and video.get("aptitud") != "firmada":
         raise Error("El video no tiene la aptitud firmada. Fírmala con video-aptitud --firmar.")
     if destino == "programado":
@@ -501,6 +503,7 @@ def construir_parser():
     s = sub.add_parser("pub-nueva", help="Crea la publicación de un video en una red")
     s.add_argument("video")
     s.add_argument("--red", required=True)
+    s.add_argument("--titulo", help="obligatorio en YouTube")
     s.add_argument("--caption")
     s.add_argument("--hashtags", help="separados por coma")
     s.add_argument("--fecha-sugerida")

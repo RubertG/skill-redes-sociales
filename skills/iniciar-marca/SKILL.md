@@ -89,11 +89,11 @@ Propón 3 a 5 pilares a partir de lo que la marca hace y deja que la persona los
 
 ## Ronda 7 · Riesgos y aptitud
 
-Propón un catálogo de riesgos según el tipo de marca y deja que la persona lo ajuste. Los riesgos cambian por negocio:
+Los riesgos salen de esta marca, no de una plantilla por sector. Construye la lista en este orden:
 
-- Una banda: música con derechos, menores en cámara, marcas visibles, permisos del contratante.
-- Una inmobiliaria o agencia de cabañas: personas en cuadro y su permiso, datos del inmueble sin verificar (precio, medidas, disponibilidad), vecinos o placas visibles, fotos de terceros.
-- Una tienda: precios y promociones vigentes, productos con garantía o regulación, reseñas de clientes.
+1. Parte de lo que ya sabes de la marca (identidad, qué se graba, dónde, quién sale en cámara, qué se promete, en qué redes se publica) y de una pregunta abierta: "¿Qué cosas de un video, si salen mal, te causarían un problema?". Escucha antes de proponer.
+2. Propón riesgos concretos de ESTA marca a partir de esas respuestas, cada uno con una frase de por qué aplica. Deja que la persona agregue, quite o reformule. Si no hay claridad, pregunta en vez de suponer.
+3. Los ejemplos de otras marcas son solo ilustración de cómo se ve un riesgo: derechos de música, permisos de personas en cámara, datos sin verificar (precio, medidas, disponibilidad), marcas o placas visibles, promesas o promociones vencidas, reseñas de clientes. No los copies si la marca no los tiene, y no te limites a ellos.
 
 De cada riesgo surgen las condiciones de aptitud de un video: la ficha lleva una aptitud firmada por la persona antes de pasar a aprobado.
 
@@ -111,7 +111,7 @@ Después separa dos tipos de riesgo:
 
 2. **Reglas generales que solo se confirman al firmar la aptitud.** Van en `marca/aptitud.md` como lista de casillas.
 
-No inventes atributos que la marca no necesita: si la marca no tiene ninguno, deja el archivo con `{"atributos": []}`. No exijas pruebas previas de nada: cada riesgo se evalúa en el flujo de cada video. Si el riesgo toca derechos o temas legales, di que no es asesoría legal.
+No inventes atributos que la marca no necesita: si la marca no tiene ninguno, deja el archivo con `{"atributos": []}`. Las marcas cambian: la persona puede volver a editar `config/atributos.json` más adelante. Los videos ya registrados conservan lo que tenían; solo los nuevos se validan contra la definición vigente. No exijas pruebas previas de nada: cada riesgo se evalúa en el flujo de cada video. Si el riesgo toca derechos o temas legales, di que no es asesoría legal.
 
 Pregunta aparte: ¿qué nunca se publica? Da sugerencias y un campo de texto libre. Guarda en `marca/aptitud.md` y `marca/nunca-se-publica.md`.
 

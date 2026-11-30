@@ -233,6 +233,20 @@ class TestAjustes(Base):
         self.assertIn("sin publicaciones", sin[0])
 
 
+class TestTitulo(Base):
+    def test_youtube_exige_titulo_para_proponer(self):
+        pid = self.pub(self.video(), red="youtube")
+        code, _, err = self.estado(pid, "propuesto")
+        self.assertEqual(code, 2)
+        self.assertIn("título", err)
+        self.run_cli("pub-editar", pid, "--titulo", "Hora loca")
+        self.assertEqual(self.estado(pid, "propuesto")[0], 0)
+
+    def test_otras_redes_no_lo_exigen(self):
+        pid = self.pub(self.video(), red="tiktok")
+        self.assertEqual(self.estado(pid, "propuesto")[0], 0)
+
+
 class TestAtributosPorMarca(Base):
     def test_obligatorio_faltante(self):
         code, _, err = self.run_cli("video-nuevo", "--descripcion", "x")
