@@ -124,13 +124,13 @@ Pregunta aparte: ¿qué nunca se publica? Da sugerencias y un campo de texto lib
 
 ## Ronda 8 · Módulos
 
-Pregunta en palabras simples cuáles quiere. Hoy estas skills **todavía no existen**: calendario de fechas importantes (eventos, ensayos, presentaciones, puentes festivos, temporadas de alta o baja demanda), pauta (campañas), historias, bandeja (comentarios y mensajes, con respuestas siempre aprobadas por una persona) e investigación de nicho. Para cada módulo que active, crea solo su carpeta y anota en `CLAUDE.md` y en `pendientes-de-config.md` "módulo activado, skill pendiente". Las skills disponibles hoy son `registrar-clip`, `preparar-publicacion` y `programar-y-sincronizar`; dilo claro.
+Todas las skills ya existen. Pregunta en palabras simples cuáles quiere usar, sin listar nombres técnicos: investigar el nicho y proponer ideas (recomendado para empezar), historias, calendario de fechas importantes (eventos, ensayos, presentaciones, puentes festivos, temporadas), medición de resultados, bandeja de comentarios y mensajes (con respuestas siempre aprobadas por una persona), pauta (campañas) y limpieza periódica. Las que no active se pueden prender luego; anótalo en `CLAUDE.md`. Las skills que acompañan a la marca, según lo elegido, son: `registrar-clip`, `preparar-publicacion`, `programar-y-sincronizar`, `investigar-nicho`, `proponer-ideas`, `historias`, `planificador-semanal`, `registrar-evento`, `registrar-metricas`, `responder-pendientes`, `campana` y `poda`. Menciónalas en `CLAUDE.md` con una línea de para qué sirve cada una.
 
 Si activa pauta, aclara los caminos según las redes que usa: Meta por su MCP oficial, donde Claude analiza y redacta y la persona activa; TikTok por Promote dentro de la app, donde Claude prepara qué impulsar, con cuánto y por qué, y la persona lo lanza desde el teléfono. Ads Manager de TikTok exige mínimos altos (más de 50 dólares diarios por campaña) y no suele servir a marcas pequeñas.
 
 ## Ronda 9 · Plazos
 
-No la hagas una entrevista. Presenta lo normal en una frase ("usaremos lo normal: planificar los lunes, mirar dos semanas, que una publicación aprobada caduque a los 15 días...") y pregunta una sola vez: "¿lo dejamos así o quieres cambiar algo?". Si la marca publica sola, ajusta el mínimo de publicaciones a algo realista según lo que contó. Guarda en `config/plazos.yaml` con exactamente estas claves (el script solo lee `vencimiento_aprobado_dias`, las demás las usarán las skills de planificación y poda):
+No la hagas una entrevista. Presenta lo normal en una frase ("usaremos lo normal: planificar los lunes, mirar dos semanas, que una publicación aprobada caduque a los 15 días...") y pregunta una sola vez: "¿lo dejamos así o quieres cambiar algo?". Si la marca publica sola, ajusta el mínimo de publicaciones a algo realista según lo que contó. Guarda en `config/plazos.yaml` con exactamente estas claves (el script lee `vencimiento_aprobado_dias`, `poda_ideas_dias`, `archivo_publicaciones_dias`, `purga_interacciones_dias` y `topes`; las demás las usan las skills de planificación):
 
 | Clave | Defecto | Qué significa |
 |---|---|---|
@@ -162,7 +162,7 @@ Crea:
   marca/                # identidad, kpi, audiencia, voz, pilares, aptitud, nunca-se-publica
   videos/               # una ficha .md por video (cabecera YAML)
   publicaciones/        # una ficha por video y red
-  eventos/  historias/  referencias/  seguimiento/
+  ideas/  eventos/  historias/  planes/  referencias/  campanas/  seguimiento/
   assets/               # logos, tipografías, imágenes ligeras
   tools/redes.py        # copia de scripts/redes.py de esta skill
   pendientes-de-config.md

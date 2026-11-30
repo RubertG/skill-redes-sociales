@@ -1,0 +1,37 @@
+---
+name: registrar-metricas
+description: Guarda las métricas de lo ya publicado, calcula qué superó lo normal de la cuenta y actualiza los aprendizajes y los ganchos confirmados. Usar una o dos veces por semana o cuando la persona traiga cifras.
+---
+
+# registrar-metricas
+
+Convierte cifras en aprendizaje. Sin esto el resto del kit no mejora.
+
+Se llama desde la raíz de la marca.
+
+## Pasos
+
+1. Lista lo publicado sin medir o con métricas viejas: `python tools/redes.py listar --estado publicado --json`. Mide cada publicación tras 3 a 7 días, no antes, porque el primer día no dice nada.
+2. Consigue las cifras:
+   - Modo zernio: las herramientas de analítica del MCP de la marca (descúbrelas con `search_tools`).
+   - Otros modos: la persona las pega o muestra una captura, o se leen en el navegador desde la cuenta de la marca (solo lectura, nunca iniciar sesión por ella).
+   Si no se puede ver una cifra, deja "sin dato".
+3. Guárdalas:
+   ```
+   python tools/redes.py pub-metricas ID --set vistas=N --set me_gusta=N --set comentarios=N --set compartidos=N --set guardados=N
+   ```
+   Usa solo las claves que la red entrega.
+4. Calcula el puntaje atípico frente a las últimas 10 o 12 publicaciones propias de esa red:
+   ```
+   python tools/redes.py puntaje --vistas V --historial v1,v2,... --interacciones I --historial-interacciones i1,i2,...
+   ```
+   Si no hay historial suficiente (menos de 3), no lo fuerces: acumula más antes de sacar conclusiones.
+5. Consultas: si la persona recibió mensajes o llamadas a raíz de algo, anótalo con `python tools/redes.py consulta-registrar --canal ... --origen "..." --publicacion ID`. Ese es el KPI real de la marca; las vistas son señal de apoyo.
+6. Aprendizajes: escribe en `seguimiento/aprendizajes.md` (máximo `topes.aprendizajes`, por defecto 10) lo que se ve con evidencia. Un aprendizaje lleva qué pasó, con qué publicaciones (ids) y cuánto. Con una sola publicación es una pista, no una regla: márcalo así. Si el tope está lleno, fusiona o quita los más flojos.
+7. Ganchos: si una publicación propia con puntaje 3 o más usó un gancho listado como hipótesis en `referencias/ganchos.md`, pásalo a confirmado con su enlace. Si falla dos veces, déjalo descartado.
+8. Resume en pocas líneas: qué rindió, qué no, qué probar, y cuántas consultas llegaron.
+
+## Reglas
+
+- Cifras solo de fuente verificable. No estimes ni redondees a favor.
+- Una publicación pagada o impulsada se marca (`--set impulsada=si`) y no cuenta para el historial orgánico.

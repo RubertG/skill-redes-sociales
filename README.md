@@ -23,7 +23,8 @@ Primer caso de uso: la banda "tamakun y sus muchachos". Segundo caso (para proba
 |---|---|
 | `iniciar-marca` | Borrador listo |
 | `registrar-clip`, `preparar-publicacion`, `programar-y-sincronizar` | Borrador listo, sin probar contra redes reales |
-| planificador-semanal, historias, registrar-evento, registrar-metricas, responder-pendientes, campana, investigar-nicho, poda | Por escribir |
+| investigar-nicho, proponer-ideas, historias | Parte creativa: investigar cuentas del nicho, proponer ideas y planear historias |
+| planificador-semanal, registrar-evento, registrar-metricas, responder-pendientes, campana, poda | Operación: plan de publicación, eventos, métricas, bandeja, pauta y limpieza |
 
 ## Reglas del repo
 
