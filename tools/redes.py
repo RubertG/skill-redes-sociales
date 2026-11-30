@@ -137,29 +137,32 @@ def dir_pubs(raiz):
     return os.path.join(raiz, "publicaciones")
 
 
-def resolver(directorio, ref, etiqueta):
+def resolver(directorio, ref, etiqueta, plural):
     if not os.path.isdir(directorio):
-        raise Error(f"No hay {etiqueta}s todavía.")
+        raise Error(f"No hay {plural} todavía.")
     nombres = [n[:-3] for n in os.listdir(directorio) if n.endswith(".md")]
     if ref in nombres:
         return ref
     coinc = [n for n in nombres if n.startswith(ref)]
+    m = re.fullmatch(r"([0-9a-f]{6,})-([a-z0-9_]+)", ref)
+    if not coinc and m:  # forma corta que muestra `listar`: <prefijo-del-video>-<red>
+        coinc = [n for n in nombres if n.startswith(m.group(1)) and n.endswith("-" + m.group(2))]
     if len(coinc) == 1 and len(ref) >= 6:
         return coinc[0]
     if len(coinc) > 1:
-        raise Error(f"'{ref}' es ambiguo en {etiqueta}s: {', '.join(coinc[:5])}")
+        raise Error(f"'{ref}' es ambiguo en {plural}: {', '.join(c[:8] + ('-' + c.rsplit('-', 1)[1] if etiqueta != 'video' else '') for c in coinc[:5])}. Agrega la red (ej. {ref[:8]}-instagram).")
     raise Error(f"No existe {etiqueta} '{ref}'.")
 
 
 def cargar_video(raiz, ref):
-    vid = resolver(dir_videos(raiz), ref, "video")
+    vid = resolver(dir_videos(raiz), ref, "video", "videos")
     ruta = os.path.join(dir_videos(raiz), vid + ".md")
     datos, cuerpo = leer_ficha(ruta)
     return ruta, datos, cuerpo
 
 
 def cargar_pub(raiz, ref):
-    pid = resolver(dir_pubs(raiz), ref, "publicación")
+    pid = resolver(dir_pubs(raiz), ref, "publicación", "publicaciones")
     ruta = os.path.join(dir_pubs(raiz), pid + ".md")
     datos, cuerpo = leer_ficha(ruta)
     return ruta, datos, cuerpo
@@ -301,6 +304,18 @@ def cmd_pub_estado(raiz, a):
     print(f"{datos['id']} -> {a.estado}")
 
 
+def id_corto(d):
+    return f"{d['video_id'][:8]}-{d['red']}"
+
+
+def desc_video(raiz, vid, ancho=34):
+    try:
+        t = cargar_video(raiz, vid)[1].get("descripcion", "")
+    except Error:
+        t = "(video no encontrado)"
+    return t if len(t) <= ancho else t[:ancho - 1] + "…"
+
+
 def cmd_listar(raiz, a):
     filas = []
     for _, d, _ in todas_pubs(raiz):
@@ -317,7 +332,28 @@ def cmd_listar(raiz, a):
         print("(sin publicaciones)")
     for d in filas:
         f = d.get("fecha_programada") or d.get("fecha_sugerida") or "sin fecha"
-        print(f"{d['id'][:8]}…-{d['red']:<10} {d['estado']:<10} {f:<16} {d.get('programador') or '-'}")
+        print(f"{id_corto(d):<19} {d['estado']:<10} {f:<16} {d.get('programador') or '-':<7} {desc_video(raiz, d['video_id'])}")
+
+
+def cmd_video_listar(raiz, a):
+    d = dir_videos(raiz)
+    if not os.path.isdir(d):
+        print("(sin videos)")
+        return
+    pubs = [x[1] for x in todas_pubs(raiz)]
+    n = 0
+    for nombre in sorted(os.listdir(d)):
+        if not nombre.endswith(".md"):
+            continue
+        v = leer_ficha(os.path.join(d, nombre))[0]
+        redes_v = [p["red"] + ":" + p["estado"] for p in pubs if p["video_id"] == v["id"]]
+        if a.sin_publicar and redes_v:
+            continue
+        n += 1
+        desc = v["descripcion"] if len(v["descripcion"]) <= 34 else v["descripcion"][:33] + "…"
+        print(f"{v['id'][:8]:<9} {v['musica']:<10} aptitud={v['aptitud']:<9} {desc:<34} {', '.join(redes_v) or 'sin publicaciones'}")
+    if n == 0:
+        print("(ningún video)")
 
 
 def cmd_vencer(raiz, a):
@@ -328,7 +364,7 @@ def cmd_vencer(raiz, a):
             continue
         edad = (hoy() - date.fromisoformat(datos["aprobado_en"][:10])).days
         if edad >= limite:
-            vencidas.append(datos["id"])
+            vencidas.append(f"{id_corto(datos)}  {desc_video(raiz, datos['video_id'])}  (aprobado hace {edad} días)")
             if not a.dry_run:
                 cambiar_estado(raiz, ruta, datos, cuerpo, "propuesto", f"aprobado vencido a {edad} días", verificar=False)
     verbo = "vencerían" if a.dry_run else "vencidas"
@@ -338,7 +374,8 @@ def cmd_vencer(raiz, a):
 
 
 def cmd_validar(raiz, a):
-    problemas = []
+    problemas, avisos = [], []
+    ahora = hoy()
     for _, d, _ in todas_pubs(raiz):
         pid = d.get("id", "?")
         if d.get("estado") not in ESTADOS:
@@ -349,20 +386,42 @@ def cmd_validar(raiz, a):
         except Error:
             problemas.append(f"{pid}: el video {d.get('video_id')!r} no existe")
             continue
+        et = id_corto(d)
         if d["estado"] in ("aprobado", "programado", "publicado") and video.get("aptitud") != "firmada":
-            problemas.append(f"{pid}: {d['estado']} sin aptitud firmada en el video")
+            problemas.append(f"{et}: {d['estado']} sin aptitud firmada en el video")
         if d["estado"] in ("programado", "publicado") and not d.get("fecha_programada"):
-            problemas.append(f"{pid}: {d['estado']} sin fecha_programada")
+            problemas.append(f"{et}: {d['estado']} sin fecha_programada")
         if d["estado"] == "programado" and not d.get("programador"):
-            problemas.append(f"{pid}: programado sin programador")
+            problemas.append(f"{et}: programado sin programador")
         if d["estado"] == "aprobado" and not d.get("aprobado_en"):
-            problemas.append(f"{pid}: aprobado sin aprobado_en (no podrá vencer)")
+            problemas.append(f"{et}: aprobado sin aprobado_en (no podrá vencer)")
+        # avisos: no rompen reglas, pero piden atención
+        if d["estado"] == "programado" and d.get("fecha_programada"):
+            try:
+                atraso = (ahora - datetime.fromisoformat(d["fecha_programada"]).date()).days
+            except ValueError:
+                atraso = 0
+            if atraso > 0:
+                avisos.append(f"{et}: programada hace {atraso} días y sigue sin publicarse; sincroniza con el programador")
+        if d["estado"] in ("propuesto", "aprobado") and d.get("fecha_sugerida"):
+            try:
+                if datetime.fromisoformat(d["fecha_sugerida"]).date() < ahora:
+                    avisos.append(f"{et}: la fecha sugerida ({d['fecha_sugerida'][:10]}) ya pasó; replanifica")
+            except ValueError:
+                pass
+        if d["estado"] == "publicado" and not d.get("post_id") and d.get("programador") in ("zernio", "otro-mcp"):
+            avisos.append(f"{et}: publicado sin post_id")
+    if avisos:
+        print(f"{len(avisos)} aviso(s):")
+        for x in avisos:
+            print(" ~", x)
     if problemas:
         print(f"{len(problemas)} problema(s):")
-        for p in problemas:
-            print(" -", p)
+        for x in problemas:
+            print(" -", x)
         sys.exit(1)
-    print("Todo en orden.")
+    if not avisos:
+        print("Todo en orden.")
 
 
 # ---------- CLI ----------
@@ -418,6 +477,10 @@ def construir_parser():
     s = sub.add_parser("vencer", help="Devuelve a propuesto los aprobados que superaron el plazo")
     s.add_argument("--dry-run", action="store_true")
     s.set_defaults(fn=cmd_vencer)
+
+    s = sub.add_parser("video-listar", help="Lista los videos y sus publicaciones")
+    s.add_argument("--sin-publicar", action="store_true", help="solo videos sin publicaciones")
+    s.set_defaults(fn=cmd_video_listar)
 
     s = sub.add_parser("validar", help="Revisa todas las fichas")
     s.set_defaults(fn=cmd_validar)

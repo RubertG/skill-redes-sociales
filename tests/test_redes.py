@@ -187,6 +187,46 @@ class TestValidar(Base):
         self.assertEqual(self.ficha(pid)["caption"], "Hola mundo")
 
 
+class TestAjustes(Base):
+    def test_id_corto_de_listar_funciona(self):
+        pid = self.pub(self.video())
+        corto = pid[:8] + "-instagram"
+        self.assertEqual(self.estado(corto, "propuesto")[0], 0)
+
+    def test_ambiguo_sin_red_sugiere_agregarla(self):
+        vid = self.video()
+        self.pub(vid, "instagram")
+        self.pub(vid, "tiktok")
+        code, _, err = self.estado(vid[:8], "propuesto")
+        self.assertEqual(code, 2)
+        self.assertIn("publicaciones", err)
+        self.assertIn("Agrega la red", err)
+
+    def test_listar_muestra_descripcion(self):
+        self.pub(self.video())
+        self.assertIn("Ensayo de merengue", self.run_cli("listar")[1])
+
+    def test_aviso_de_programada_atrasada(self):
+        pid = self.pub(self.video())
+        self.estado(pid, "propuesto")
+        self.estado(pid, "aprobado")
+        self.run_cli("pub-editar", pid, "--fecha-programada", "2026-12-03", "--programador", "zernio")
+        self.estado(pid, "programado")
+        os.environ["REDES_HOY"] = "2026-12-10"
+        code, out, _ = self.run_cli("validar")
+        self.assertEqual(code, 0)
+        self.assertIn("programada hace 7 días", out)
+
+    def test_video_listar_y_sin_publicar(self):
+        a = self.video()
+        self.pub(a)
+        self.video()
+        self.assertEqual(len(self.run_cli("video-listar")[1].splitlines()), 2)
+        sin = self.run_cli("video-listar", "--sin-publicar")[1].splitlines()
+        self.assertEqual(len(sin), 1)
+        self.assertIn("sin publicaciones", sin[0])
+
+
 class TestFicha(Base):
     def test_roundtrip_unicode(self):
         ruta = os.path.join(self.raiz, "x.md")
