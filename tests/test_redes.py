@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from contextlib import redirect_stdout, redirect_stderr
 
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "tools"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills", "iniciar-marca", "scripts"))
 import redes  # noqa: E402
 
 

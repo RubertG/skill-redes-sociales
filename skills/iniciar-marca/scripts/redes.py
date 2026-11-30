@@ -16,6 +16,8 @@ import tempfile
 import uuid
 from datetime import date, datetime, timedelta
 
+VERSION = "0.1.0"
+
 ESTADOS = ["entrada", "propuesto", "aprobado", "programado",
            "publicado", "archivado", "fallido"]
 TRANSICIONES = {
@@ -480,6 +482,7 @@ def cmd_validar(raiz, a):
 
 def construir_parser():
     p = argparse.ArgumentParser(prog="redes.py", description="Fichas de videos y publicaciones.")
+    p.add_argument("--version", action="version", version=f"redes.py {VERSION}")
     p.add_argument("--raiz", help="Carpeta raíz de la marca (por defecto se busca config/marca.yaml hacia arriba)")
     sub = p.add_subparsers(dest="cmd", required=True)
 

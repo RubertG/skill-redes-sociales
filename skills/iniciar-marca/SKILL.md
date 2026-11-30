@@ -154,19 +154,22 @@ Crea:
 
 ```
 <marca>/
-  CLAUDE.md             # reglas, defaults, modo de cada red, índice
+  CLAUDE.md             # reglas, defaults, modo de cada red, versión de redes.py, índice
   config/               # marca.yaml, plazos.yaml, atributos.json
   marca/                # identidad, kpi, audiencia, voz, pilares, aptitud, nunca-se-publica
   videos/               # una ficha .md por video (cabecera YAML)
   publicaciones/        # una ficha por video y red
   eventos/  historias/  referencias/  seguimiento/
   assets/               # logos, tipografías, imágenes ligeras
+  tools/redes.py        # copia de scripts/redes.py de esta skill
   pendientes-de-config.md
   material-bruto/  interacciones/  .env   # solo locales
   .gitignore            # excluye formatos de video, material-bruto, interacciones, .env
 ```
 
-Reglas del repo: Git guarda archivos ligeros y fichas. Videos finales, fotos pesadas y archivo por año van a Drive. Si Drive no está conectado o el archivo es muy grande, la ficha guarda la ruta local y el ID de Drive se resuelve después. Las fichas las escribe una sola herramienta (`tools/redes.py`); si no existe aún, déjalo anotado en `pendientes-de-config.md` y no inventes otro escritor.
+Herramienta de fichas: copia `scripts/redes.py` (está junto a este SKILL.md) a `<marca>/tools/redes.py`. Así el repo de la marca funciona solo y se puede compartir. Después comprueba que corre con `python tools/redes.py --version` y anota la versión en `CLAUDE.md`. Esa copia es la única que escribe `videos/` y `publicaciones/`: las demás skills la llaman con `python tools/redes.py ...` desde la raíz de la marca. No inventes otro escritor. Si Python no está disponible, dilo y deja anotado en `pendientes-de-config.md`.
+
+Reglas del repo: Git guarda archivos ligeros y fichas. Videos finales, fotos pesadas y archivo por año van a Drive. Si Drive no está conectado o el archivo es muy grande, la ficha guarda la ruta local y el ID de Drive se resuelve después.
 
 Estados de la publicación: entrada, propuesto, aprobado, programado, publicado, archivado y fallido. No se llega a programado sin fecha y sin referencia al video. Quien programa es dueño desde ahí; la sincronización reporta diferencias y nunca sobrescribe en silencio.
 
