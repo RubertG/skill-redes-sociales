@@ -22,7 +22,8 @@ Primer caso de uso: la banda "tamakun y sus muchachos". Segundo caso (para proba
 | Skill | Estado |
 |---|---|
 | `iniciar-marca` | Borrador listo |
-| registrar-clip, preparar-publicacion, programar-y-sincronizar, planificador-semanal, historias, registrar-evento, registrar-metricas, responder-pendientes, campana, investigar-nicho, poda | Por escribir |
+| `registrar-clip`, `preparar-publicacion`, `programar-y-sincronizar` | Borrador listo, sin probar contra redes reales |
+| planificador-semanal, historias, registrar-evento, registrar-metricas, responder-pendientes, campana, investigar-nicho, poda | Por escribir |
 
 ## Reglas del repo
 

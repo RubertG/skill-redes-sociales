@@ -1,0 +1,37 @@
+---
+name: preparar-publicacion
+description: Redacta caption, hashtags y fecha sugerida por red para un video ya registrado, crea las publicaciones y las lleva hasta aprobado con la persona. Usar después de registrar-clip.
+---
+
+# preparar-publicacion
+
+Convierte un video registrado en publicaciones listas para aprobar, una por red. No programa: eso es `programar-y-sincronizar`.
+
+## Pasos
+
+1. Identifica el video (`python tools/redes.py video-listar --sin-publicar` si la persona no dice cuál).
+2. Lee `marca/voz.md`, `marca/pilares.md`, `marca/nunca-se-publica.md`, `marca/kpi.md` y `config/marca.yaml` (redes activas y su modo).
+3. Para cada red activa propón un borrador propio, no el mismo texto copiado:
+   - Caption en la voz de la marca, con la acción que sirve al KPI (por ejemplo un enlace `wa.me` si el KPI son consultas).
+   - Hashtags.
+   - Fecha sugerida. Si existe `seguimiento/` con horarios que funcionaron, úsalos; si no, propón una y di que es una hipótesis.
+   - Límites de la red: Instagram acepta reels hasta 15 minutos, YouTube sin canal verificado llega a 15 minutos, TikTok no tiene historias.
+4. Muestra los borradores juntos y deja que la persona los edite. Aplica los cambios que pida.
+5. Cuando la persona los acepte, crea y avanza cada publicación:
+   ```
+   python tools/redes.py pub-nueva ID --red instagram --caption "..." --hashtags "a,b" --fecha-sugerida 2026-12-05T19:00 --programador zernio
+   python tools/redes.py pub-estado ID-corto-instagram propuesto
+   ```
+   El `--programador` sale de `config/marca.yaml` para esa red.
+6. Pasar a `aprobado` solo cuando la persona lo diga de forma explícita:
+   ```
+   python tools/redes.py pub-estado ID-corto-instagram aprobado
+   ```
+   Si el script rechaza el paso (por ejemplo, aptitud sin firmar), explica por qué y no lo fuerces.
+7. Cierra con `python tools/redes.py listar` y di qué quedó aprobado y qué sigue en propuesto.
+
+## Reglas
+
+- Claude propone. "Aprobado" lo dice la persona.
+- Un aprobado vence a los 15 días (o lo que diga `config/plazos.yaml`) y vuelve a propuesto: avísalo si hay fechas lejanas.
+- Precios, disponibilidad y promesas no se inventan: si el caption los necesita, pregunta.
