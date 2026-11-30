@@ -26,7 +26,7 @@ Ofrece como casillas, cada una puede aceptarse o rechazarse:
 
 - Crear un repo privado en GitHub (subir a GitHub lo decide la persona, nunca se automatiza).
 - Conectar Google Drive para los videos finales.
-- Conectar un programador (Zernio recomendado).
+- Conectar un programador (Zernio recomendado). Se registra dentro de la carpeta de esta marca y con el nombre `zernio-<marca>`, para que cada marca use su propia cuenta de Zernio (ver Ronda 5).
 
 Valida en ese momento si GitHub, Drive o el MCP están realmente conectados a Claude. Lo rechazado o no disponible va a `pendientes-de-config.md` con el paso para conectarlo luego.
 
@@ -58,6 +58,14 @@ Para cada red (Instagram, TikTok, Facebook, YouTube; otras si la persona las pid
   - `chrome`: Claude abre en el navegador de la persona el programador nativo de la red, sube el archivo, pega caption y hashtags y deja la fecha. El clic final de programar lo da la persona.
   - `manual`: Claude entrega el kit de publicación (caption, hashtags, fecha sugerida) y la persona sube el video.
 
+Zernio es por marca, nunca global. Cada marca puede tener su propia cuenta de Zernio, así que el MCP se registra desde la carpeta de la marca, con el alcance por defecto (solo ese proyecto) y un nombre que incluya la marca:
+
+```
+claude mcp add --transport http zernio-<marca> https://mcp.zernio.com/mcp
+```
+
+Después se inicia sesión con `/mcp`, eligiendo `zernio-<marca>` y aprobando en el navegador con la cuenta de Zernio de esa marca. No uses `--scope user`: dejaría una sola cuenta en todos los proyectos. Si prefieres compartir la configuración por Git, `--scope project` crea `.mcp.json` sin secretos (el acceso es por OAuth) y cada persona inicia su propia sesión. Guarda el nombre elegido en `config/marca.yaml` (campo `mcp`) y valida que ese servidor esté conectado antes de programar.
+
 Si no hay MCP conectado, ofrece en este orden: conectar Zernio (explica los pasos), conectar otro programador, modo `chrome`, modo `manual`. Zernio cobra por cuenta conectada: las dos primeras son gratis y de la tercera a la décima cuestan 6 dólares al mes cada una. Verifica el precio actual antes de decirlo.
 
 Avisos por red para decir en voz alta: las historias se programan en Instagram y Facebook, no en TikTok. YouTube pide verificar el canal por teléfono para subir videos de más de 15 minutos. Instagram limita las historias a 60 segundos.
@@ -65,6 +73,7 @@ Avisos por red para decir en voz alta: las historias se programan en Instagram y
 Guarda en `config/marca.yaml`:
 
 ```yaml
+mcp: zernio-<marca>        # nombre del servidor MCP registrado en esta carpeta
 redes:
   instagram: { handle: "", tipo: empresa, programador: zernio }
   tiktok:    { handle: "", tipo: personal, programador: chrome, excepcion: sin_cuenta_empresa }

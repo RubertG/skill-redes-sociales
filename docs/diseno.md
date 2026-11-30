@@ -27,7 +27,8 @@ Cada cuenta elige el suyo, se pueden mezclar:
 
 ## Plataforma
 Zernio (MCP alojado, OAuth). Las cuentas 1 y 2 son gratis; de la 3 a la 10 cuestan 6 USD al mes. No se conectan cuentas de anuncios: cuentan como cuenta. Alternativas evaluadas: Postproxy, Buffer, Postiz (autoalojado o alojado).
-Sin verificar: cómo guarda Zernio los tokens y su postura de seguridad.
+Una cuenta de Zernio por marca. El MCP se registra dentro de la carpeta de cada marca, con alcance local o de proyecto, y con nombre `zernio-<marca>` (nunca `--scope user`). El nombre se guarda en `config/marca.yaml` (campo `mcp`).
+Sin verificar: cómo guarda Zernio los tokens y su postura de seguridad; y si Claude Code separa las sesiones OAuth de dos servidores que apuntan a la misma URL (por eso cada marca lleva un nombre distinto).
 
 ## Pauta
 - Meta: MCP oficial (solo anuncios). Claude analiza y redacta; la persona activa.
