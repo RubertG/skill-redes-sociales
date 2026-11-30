@@ -19,3 +19,6 @@ Thumbs.db
 *.tmp
 __pycache__/
 *.pyc
+
+# Registro generado por otras herramientas
+.atl/

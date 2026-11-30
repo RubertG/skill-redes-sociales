@@ -30,7 +30,7 @@ Dos preguntas en lenguaje llano. "No" y "no sé" son respuestas válidas y no se
    - Copia en la nube (GitHub): deja el repo listo, pero subirlo lo decide siempre la persona; nunca se automatiza.
    - Drive para los videos: comprueba si Drive está realmente conectado a Claude, no lo des por hecho.
 2. "¿Publicas tú desde el celular o el computador, o quieres que Claude deje las publicaciones programadas?"
-   - Si publica ella misma, todas las redes quedan en modo `manual` y no se habla de herramientas de programación.
+   - Si publica ella misma en todo, todas las redes quedan en modo `manual` y no se habla de herramientas de programación. Si quiere mezclar (algunas cuentas a mano, otras programadas), se decide cuenta por cuenta en la Ronda 5.
    - Si quiere programación automática, sigue en la Ronda 5.
 
 Si la persona dice que no quiere pagar o no conoce algo, no insistas ni muestres precios. Lo que no se active va a `pendientes-de-config.md` con una línea sobre cómo activarlo después.
@@ -43,7 +43,7 @@ Nombre, qué es, a qué se dedica, ciudad o región, idioma. Una frase de qué h
 
 Explica la diferencia entre métrica de vanidad (vistas, likes) y acción de negocio (consultas, reservas, mensajes). Propón 3 o 4 opciones según el tipo de negocio, pregunta dónde se puede contar cada una y define una métrica secundaria. Si el KPI ideal no se puede medir, di cuál es el sustituto y márcalo como sustituto.
 
-Ejemplos de captura, solo como ilustración: una banda cuenta consultas de contratación con enlaces `wa.me` por red; una cabaña le pregunta a cada cliente "¿cómo nos conociste?" y la persona cuenta las consultas ella misma cada semana. Si la marca no puede saber qué publicación trajo cada consulta, dilo y acuerda cómo se aproxima. Crea `seguimiento/consultas.csv` solo con la cabecera (`fecha,canal,de_donde_vino,nota`). Quien lo llenará es la skill `registrar-metricas`, que todavía no existe: hasta entonces, la persona anota a mano o por el chat. Guarda en `marca/kpi.md`.
+Ejemplos de captura, solo como ilustración: una banda cuenta consultas de contratación con enlaces `wa.me` por red; una cabaña le pregunta a cada cliente "¿cómo nos conociste?" y la persona cuenta las consultas ella misma cada semana. Si la marca no puede saber qué publicación trajo cada consulta, dilo y acuerda cómo se aproxima. Pregunta también por dónde le escriben o la contactan hoy (número de WhatsApp, enlace, correo) y guárdalo en `config/marca.yaml` como `contacto`; si el KPI usa enlaces `wa.me`, sin ese dato no se pueden armar. Crea `seguimiento/consultas.csv` solo con la cabecera (`fecha,canal,tipo,de_donde_vino,publicacion,nota`); `tipo` es lo que quiso quien escribió (pedido, reserva, pregunta de precio...) y lo defines tú según el KPI de la marca. Lo llena la skill `registrar-metricas` (con `consulta-registrar`) o la persona por el chat. Guarda en `marca/kpi.md`.
 
 ## Ronda 3 · Audiencia
 
@@ -105,7 +105,7 @@ De cada riesgo surgen las condiciones de aptitud de un video: la ficha lleva una
 
 Después separa dos tipos de riesgo, sin repetir ninguno en los dos lados:
 
-1. **Propiedades que se pueden clasificar al registrar el video** (por ejemplo "música: propia, adaptación, ajena, sin música", o "personas en cuadro: ninguna, permiso escrito, permiso verbal, sin permiso"). Conviértelas en atributos de video. La clave, la pregunta y las opciones las redactas tú a partir de lo que la persona contó: no se las pidas. Lo único que decides con ella, en palabras simples, es qué pasa con cada opción de riesgo: solo se avisa (`avisos`) o se bloquea (`bloquea`). Con una opción bloqueada el video no se puede firmar ni aprobar hasta que el valor cambie, y el cambio se hace con `video-atributo`. Guárdalo en `config/atributos.json`:
+1. **Propiedades que se pueden clasificar al registrar el video** (por ejemplo "música: propia, adaptación, ajena, sin música", o "personas en cuadro: ninguna, permiso escrito, permiso verbal, sin permiso"). Conviértelas en atributos de video. La clave, la pregunta y las opciones las redactas tú a partir de lo que la persona contó: no se las pidas. Lo único que decides con ella, en palabras simples, es qué pasa con cada opción de riesgo. Pregúntalo así: "Si un video trae <opción de riesgo>, ¿prefieres que te avise y tú decides, o que no me deje avanzar hasta que se arregle?". Avisar es `avisos`; no dejar avanzar es `bloquea`. Un atributo tiene un solo valor por video: defínelo para el peor caso (por ejemplo "personas en cuadro: ninguna, adultos con permiso, hay menores, alguien sin permiso") para que un video con una mezcla no se clasifique mal. Cuando el script rechace algo, explícaselo a la persona en palabras llanas, sin repetir términos como firmar, aptitud o atributo. Con una opción bloqueada el video no se puede firmar ni aprobar hasta que el valor cambie, y el cambio se hace con `video-atributo`. Guárdalo en `config/atributos.json`:
 
 ```json
 {"atributos": [
@@ -126,7 +126,7 @@ Pregunta aparte: ¿qué nunca se publica? Da sugerencias y un campo de texto lib
 
 Todas las skills ya existen. Pregunta en palabras simples cuáles quiere usar, sin listar nombres técnicos: investigar el nicho y proponer ideas (recomendado para empezar), historias, calendario de fechas importantes (eventos, ensayos, presentaciones, puentes festivos, temporadas), medición de resultados, bandeja de comentarios y mensajes (con respuestas siempre aprobadas por una persona), pauta (campañas) y limpieza periódica. Las que no active se pueden prender luego; anótalo en `CLAUDE.md`. Las skills que acompañan a la marca, según lo elegido, son: `registrar-clip`, `preparar-publicacion`, `programar-y-sincronizar`, `investigar-nicho`, `proponer-ideas`, `historias`, `planificador-semanal`, `registrar-evento`, `registrar-metricas`, `responder-pendientes`, `campana` y `poda`. Menciónalas en `CLAUDE.md` con una línea de para qué sirve cada una.
 
-Si activa pauta, aclara los caminos según las redes que usa: Meta por su MCP oficial, donde Claude analiza y redacta y la persona activa; TikTok por Promote dentro de la app, donde Claude prepara qué impulsar, con cuánto y por qué, y la persona lo lanza desde el teléfono. Ads Manager de TikTok exige mínimos altos (más de 50 dólares diarios por campaña) y no suele servir a marcas pequeñas.
+Si activa pauta, aclara los caminos según las redes que usa: Meta por su MCP oficial, donde Claude analiza y redacta y la persona activa; TikTok por Promote dentro de la app, donde Claude prepara qué impulsar, con cuánto y por qué, y la persona lo lanza desde el teléfono. Ads Manager de TikTok exige mínimos altos (más de 50 dólares diarios por campaña y 20 por grupo de anuncios, según su página oficial) y no suele servir a marcas pequeñas.
 
 ## Ronda 9 · Plazos
 
@@ -141,7 +141,7 @@ No la hagas una entrevista. Presenta lo normal en una frase ("usaremos lo normal
 | `archivo_publicaciones_dias` | 90 | publicaciones viejas se archivan |
 | `purga_interacciones_dias` | 30 | comentarios y mensajes viejos se revisan |
 | `minimo_publicaciones_semana` | 3 | mínimo semanal |
-| `topes` | 10 ideas, 10 pendientes, 10 aprendizajes, 15 referencias | límites de listas |
+| `topes` | 10 ideas, 10 pendientes, 10 aprendizajes, 15 referencias | límites de listas; escríbelo en una sola línea: `topes: { ideas: 10, pendientes: 10, aprendizajes: 10, referencias: 15 }` |
 | `bandeja_veces_semana` | 2 o 3 | cada cuánto se revisan comentarios y mensajes |
 | `rutina_mensual` | primera semana | cuándo se hace el repaso mensual |
 

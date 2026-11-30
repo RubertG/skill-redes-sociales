@@ -44,7 +44,7 @@ IDEA_TRANS = {
 }
 IDEA_FORMATOS = ["video", "historia", "foto", "carrusel", "otro"]
 IDEA_ORIGENES = ["nicho", "propia", "evento", "bandeja", "otro"]
-CSV_CAB = ["fecha", "canal", "de_donde_vino", "publicacion", "nota"]
+CSV_CAB = ["fecha", "canal", "tipo", "de_donde_vino", "publicacion", "nota"]
 PROGRAMADORES = {"zernio", "chrome", "manual", "otro-mcp"}
 VENCIMIENTO_DEFECTO = 15
 
@@ -280,11 +280,14 @@ def anotar(datos, texto):
 
 def cmd_video_nuevo(raiz, a):
     atributos = resolver_atributos(raiz, a.attr)
+    evento_id = ""
+    if a.evento:
+        evento_id = resolver(dir_eventos(raiz), a.evento, "evento", "eventos")
     vid = str(uuid.uuid4())
     datos = {
         "id": vid, "descripcion": a.descripcion, "idea_central": a.idea_central or "",
         "origen": a.origen or "", "drive_url": a.drive_url or "",
-        "ruta_local": a.ruta_local or "", "evento_id": a.evento or "",
+        "ruta_local": a.ruta_local or "", "evento_id": evento_id,
         "atributos": atributos, "aptitud": "pendiente", "aptitud_fecha": "", "aptitud_por": "",
         "creado": hoy().isoformat(),
     }
@@ -336,7 +339,7 @@ def cmd_pub_nueva(raiz, a):
         raise Error(f"programador debe ser uno de {sorted(PROGRAMADORES)}")
     datos = {
         "id": pid, "video_id": video["id"], "red": red, "formato": a.formato, "estado": "entrada",
-        "titulo": a.titulo or "", "caption": a.caption or "", "hashtags": lista(a.hashtags),
+        "titulo": a.titulo or "", "texto_pantalla": a.texto_en_pantalla or "", "caption": a.caption or "", "hashtags": lista(a.hashtags),
         "fecha_sugerida": validar_fecha(a.fecha_sugerida, "fecha_sugerida") if a.fecha_sugerida else "",
         "fecha_programada": "", "programador": a.programador or "", "programador_id": "",
         "post_id": "", "aprobado_en": "", "publicado_en": "", "metricas": {},
@@ -347,7 +350,7 @@ def cmd_pub_nueva(raiz, a):
     print(pid)
 
 
-CAMPOS_EDITABLES = {"formato", "titulo", "caption", "hashtags", "fecha_sugerida", "fecha_programada",
+CAMPOS_EDITABLES = {"formato", "titulo", "texto_pantalla", "caption", "hashtags", "fecha_sugerida", "fecha_programada",
                     "programador", "programador_id", "post_id"}
 
 
@@ -480,7 +483,7 @@ def cmd_video_listar(raiz, a):
         attrs = " ".join(f"{k}={x}" for k, x in (v.get("atributos") or {}).items()) or "-"
         print(f"{v['id'][:8]:<9} aptitud={v['aptitud']:<9} {desc:<34} {attrs} | {', '.join(redes_v) or 'sin publicaciones'}")
     if n == 0:
-        print("(ningún video)")
+        print("(sin videos)")
 
 
 def cmd_vencer(raiz, a):
@@ -538,8 +541,6 @@ def cmd_validar(raiz, a):
                     avisos.append(f"{et}: la fecha sugerida ({d['fecha_sugerida'][:10]}) ya pasó; replanifica")
             except ValueError:
                 pass
-        if d["estado"] == "publicado" and not d.get("post_id"):
-            avisos.append(f"{et}: publicado sin enlace o id (quedó confirmado solo con un motivo)")
     if avisos:
         print(f"{len(avisos)} aviso(s):")
         for x in avisos:
@@ -682,7 +683,7 @@ def cmd_consulta_registrar(raiz, a):
     if a.publicacion:
         pub = cargar_pub(raiz, a.publicacion)[1]["id"]
     filas = leer_consultas(raiz)
-    filas.append({"fecha": fecha[:10], "canal": a.canal, "de_donde_vino": a.origen or "", "publicacion": pub, "nota": a.nota or ""})
+    filas.append({"fecha": fecha[:10], "canal": a.canal, "tipo": a.tipo or "", "de_donde_vino": a.origen or "", "publicacion": pub, "nota": a.nota or ""})
     import io as _io
     buf = _io.StringIO()
     w = csv.DictWriter(buf, fieldnames=CSV_CAB, lineterminator="\n")
@@ -698,17 +699,20 @@ def cmd_consulta_resumen(raiz, a):
     if not filas:
         print(f"Sin consultas en las últimas {a.semanas} semanas.")
         return
-    por_semana, por_canal, por_origen = {}, {}, {}
+    por_semana, por_canal, por_origen, por_tipo = {}, {}, {}, {}
     for f in filas:
         d = date.fromisoformat(f["fecha"])
         lunes = (d - timedelta(days=d.weekday())).isoformat()
         por_semana[lunes] = por_semana.get(lunes, 0) + 1
         por_canal[f["canal"]] = por_canal.get(f["canal"], 0) + 1
-        o = f["de_donde_vino"] or "sin dato"
+        t = f.get("tipo") or "sin tipo"
+        por_tipo[t] = por_tipo.get(t, 0) + 1
+        o = f.get("de_donde_vino") or "sin dato"
         por_origen[o] = por_origen.get(o, 0) + 1
     print(f"{len(filas)} consultas en las últimas {a.semanas} semanas")
     print("Por semana (lunes):", ", ".join(f"{k}: {v}" for k, v in sorted(por_semana.items())))
     print("Por canal:", ", ".join(f"{k}: {v}" for k, v in sorted(por_canal.items(), key=lambda x: -x[1])))
+    print("Por tipo:", ", ".join(f"{k}: {v}" for k, v in sorted(por_tipo.items(), key=lambda x: -x[1])))
     print("De dónde vinieron:", ", ".join(f"{k}: {v}" for k, v in sorted(por_origen.items(), key=lambda x: -x[1])))
 
 
@@ -773,6 +777,9 @@ def cmd_puntaje(raiz, a):
         out["interaccion_mediana"] = round(mr, 4)
         if mr > 0 and r < 0.5 * mr:
             out["avisos"].append("Muchas vistas con poca interacción frente a lo normal de esa cuenta: puede ser impulso pagado o una audiencia que no engancha. Desconfía.")
+            if veredicto in ("mirar", "estudiar"):
+                out["veredicto_por_vistas"] = veredicto
+                out["veredicto"] = "dudoso"
     print(json.dumps(out, ensure_ascii=False, indent=2))
 
 
@@ -786,13 +793,21 @@ def cmd_poda_listar(raiz, a):
     lim_ideas = leer_plazo(raiz, "poda_ideas_dias", 30)
     lim_pubs = leer_plazo(raiz, "archivo_publicaciones_dias", 90)
     lim_inter = leer_plazo(raiz, "purga_interacciones_dias", 30)
-    res = {"ideas": [], "publicaciones": [], "interacciones": []}
+    res = {"ideas": [], "publicaciones": [], "estancadas": [], "interacciones": []}
     for _, d, _ in todas_ideas(raiz):
-        if d["estado"] in ("nueva", "descartada") and edad_dias(d["creada"]) >= lim_ideas:
+        if d["estado"] in ("nueva", "elegida", "descartada") and edad_dias(d["creada"]) >= lim_ideas:
             res["ideas"].append({"id": d["id"], "titulo": d["titulo"], "estado": d["estado"], "dias": edad_dias(d["creada"])})
     for _, d, _ in todas_pubs(raiz):
         if d["estado"] == "publicado" and d.get("publicado_en") and edad_dias(d["publicado_en"]) >= lim_pubs:
             res["publicaciones"].append({"id": d["id"], "red": d["red"], "dias": edad_dias(d["publicado_en"])})
+    for _, d, _ in todas_pubs(raiz):
+        if d["estado"] in ("entrada", "propuesto", "aprobado") and d.get("historial"):
+            try:
+                dias = edad_dias(d["historial"][-1][:10])
+            except ValueError:
+                continue
+            if dias >= lim_ideas:
+                res["estancadas"].append({"id": d["id"], "red": d["red"], "estado": d["estado"], "dias": dias})
     carpeta = os.path.join(raiz, "interacciones")
     if os.path.isdir(carpeta):
         ahora = datetime.combine(hoy(), datetime.min.time()).timestamp()
@@ -805,12 +820,15 @@ def cmd_poda_listar(raiz, a):
     if a.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return
-    print(f"Ideas sin movimiento (>= {lim_ideas} días): {len(res['ideas'])}")
+    print(f"Ideas sin usar (>= {lim_ideas} días): {len(res['ideas'])}")
     for x in res["ideas"]:
         print(f"  {x['id'][:8]}  {x['estado']:<10} {x['dias']} días  {x['titulo']}")
     print(f"Publicaciones para archivar (>= {lim_pubs} días): {len(res['publicaciones'])}")
     for x in res["publicaciones"]:
         print(f"  {x['id'][:8]}-{x['red']}  {x['dias']} días")
+    print(f"Publicaciones estancadas sin cambios (>= {lim_ideas} días): {len(res['estancadas'])}")
+    for x in res["estancadas"]:
+        print(f"  {x['id'][:8]}-{x['red']}  {x['estado']:<9} {x['dias']} días")
     print(f"Interacciones para revisar (>= {lim_inter} días, solo locales): {len(res['interacciones'])}")
     for x in res["interacciones"]:
         print(f"  {x['archivo']}  {x['dias']} días")
@@ -852,6 +870,7 @@ def construir_parser():
     s.add_argument("--red", required=True)
     s.add_argument("--formato", choices=FORMATOS_PUB, default="video")
     s.add_argument("--titulo", help="obligatorio en YouTube")
+    s.add_argument("--texto-en-pantalla", help="texto que se escribe sobre una historia o imagen")
     s.add_argument("--caption")
     s.add_argument("--hashtags", help="separados por coma")
     s.add_argument("--fecha-sugerida")
@@ -861,7 +880,7 @@ def construir_parser():
     s = sub.add_parser("pub-editar", help="Edita campos de una publicación (no el estado)")
     s.add_argument("pub")
     for c in sorted(CAMPOS_EDITABLES):
-        s.add_argument("--" + c.replace("_", "-"), dest=c)
+        s.add_argument("--" + ("texto-en-pantalla" if c == "texto_pantalla" else c.replace("_", "-")), dest=c)
     s.set_defaults(fn=cmd_pub_editar)
 
     s = sub.add_parser("pub-estado", help="Cambia el estado aplicando las reglas")
@@ -931,6 +950,7 @@ def construir_parser():
 
     s = sub.add_parser("consulta-registrar", help="Anota una consulta recibida (el KPI)")
     s.add_argument("--canal", required=True, help="whatsapp, llamada, instagram…")
+    s.add_argument("--tipo", help="lo que quiso (pedido, reserva, pregunta de precio, cómo llegar…); lo define la marca")
     s.add_argument("--origen", help="de dónde dice que vino (un video, un amigo, Google…)")
     s.add_argument("--publicacion", help="id de la publicación, si se sabe")
     s.add_argument("--fecha")

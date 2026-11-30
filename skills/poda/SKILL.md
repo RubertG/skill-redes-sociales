@@ -9,11 +9,12 @@ Mantiene el proyecto liviano. No borra nada sin permiso.
 
 ## Pasos
 
-1. Lista los candidatos: `python tools/redes.py poda-listar`. Muestra ideas sin movimiento, publicaciones publicadas hace mucho e interacciones locales viejas, según los plazos de `config/plazos.yaml`.
+1. Lista los candidatos: `python tools/redes.py poda-listar`. Muestra ideas viejas sin usar (nuevas, elegidas o descartadas), publicaciones ya publicadas hace mucho, publicaciones atascadas sin cambios en entrada, propuesto o aprobado, e interacciones locales viejas, según los plazos de `config/plazos.yaml`.
 2. Revisa con la persona **uno por uno** (o por grupos pequeños que ella vea):
    - **Ideas:** descartar (`idea-estado ID descartada`) o conservar. Una descartada puede archivarse después.
    - **Publicaciones publicadas viejas:** archivar con `python tools/redes.py pub-estado ID archivado`. Quedan en el historial, no se borran.
-   - **Interacciones:** son archivos locales con datos de terceras personas. Si la persona confirma, se borran (con `device_request_delete_permission` si la carpeta lo exige; si no, se mueven a `_to_delete/` y se lo dices).
+   - **Publicaciones atascadas:** devolverlas a propuesto (`pub-estado ID propuesto`), archivarlas (`archivado`) o dejarlas, según diga la persona.
+   - **Interacciones:** son archivos locales con datos de terceras personas. Si la persona confirma, se borran. Si el entorno no permite borrar (aparece "Operation not permitted" o no hay permiso de borrado), se mueven a `_to_delete/` dentro de la misma carpeta y se lo dices, para que los elimine ella.
 3. Revisa los topes: `referencias/ganchos.md` (15), `seguimiento/aprendizajes.md` (10), y condensa lo que sobre conservando lo que tenga evidencia.
 4. Si algo se cambió en archivos versionados, deja listo el commit con un mensaje claro y pregunta antes de hacerlo. Los push los decide la persona.
 

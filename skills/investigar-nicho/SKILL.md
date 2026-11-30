@@ -56,7 +56,7 @@ Primera vez, una vez al mes (la primera semana) o cuando queden menos de 3 ideas
    - **Por qué creemos que funcionó:** como hipótesis, nunca como hecho.
    - **Qué se puede adaptar y qué no** para esta marca.
 7. Propón ideas para elegir:
-   - **5 adaptadas:** toman la estructura o el gancho de lo estudiado y lo llevan al contenido de la marca. Cada una con enlace a la fuente, qué se toma, qué cambia, pilar, formato y riesgos.
+   - **Hasta 5 adaptadas** (no rellenes: si solo una publicación pasó el filtro, entrega solo las que salgan de ella y dilo): toman la estructura o el gancho de lo estudiado y lo llevan al contenido de la marca. Cada una con enlace a la fuente, qué se toma, qué cambia, pilar, formato y riesgos.
    - **5 originales:** salen de los pilares, de los próximos eventos (`python tools/redes.py evento-listar --dias 21`), de preguntas que hace la audiencia o de huecos en el calendario. No derivan de las referencias.
 8. Lo que la persona elija se guarda con:
    ```

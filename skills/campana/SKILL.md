@@ -17,7 +17,7 @@ Impulsar lo que ya funciona de forma orgánica (puntaje 3 o más según `registr
 2. Elige la publicación candidata con `python tools/redes.py listar --estado publicado --json` y sus métricas, y confirma que cumple `nunca-se-publica.md` y los atributos de la marca.
 3. Según el canal:
    - **Meta (Instagram y Facebook):** si hay MCP de Meta Ads conectado, úsalo solo para leer cuentas y rendimiento y para dejar la campaña como **borrador/pausada**. Si no lo hay, entrega la configuración para que la persona la cree en el Administrador de anuncios.
-   - **TikTok:** el Administrador de anuncios exige gastos altos (más de 50 dólares al día según lo investigado; verifícalo, puede cambiar). Para presupuestos pequeños, la opción es **Promocionar** dentro de la app de TikTok, que hace la persona a mano. Entrega los pasos.
+   - **TikTok:** el Administrador de anuncios exige, según su página oficial de presupuestos (verificada el 2026-11-30), más de 50 dólares por campaña y más de 20 por grupo de anuncios, por día. Para presupuestos pequeños, la opción es **Promocionar** dentro de la app de TikTok, que hace la persona a mano. Entrega los pasos.
 4. Entrega la ficha de campaña en `campanas/AAAA-MM-DD-nombre.md`: objetivo, publicación, público (ubicación, edades, intereses derivados de `audiencia.md`), presupuesto total y diario, duración, qué medir y cuándo parar. Sin promesas de resultados.
 5. Cuando la persona la active, anótalo en la ficha. Al terminar, registra el resultado con `registrar-metricas` marcando `impulsada=si`.
 

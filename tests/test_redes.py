@@ -250,7 +250,7 @@ class TestControlHumano(Base):
         code, _, _ = self.run_cli("pub-estado", pid, "publicado", "--motivo", "Marta confirmó que ya salió")
         self.assertEqual(code, 0)
         code, out, _ = self.run_cli("validar")
-        self.assertIn("publicado sin enlace", out)
+        self.assertIn("Todo en orden", out)
 
     def test_firmar_exige_por(self):
         code, vid, _ = self.run_cli("video-nuevo", "--descripcion", "x", "--attr", "musica=propia")
@@ -533,6 +533,50 @@ class TestPodaYFormato(Base):
     def test_formato_invalido(self):
         pid = self.pub(self.video())
         self.assertEqual(self.run_cli("pub-editar", pid, "--formato", "podcast")[0], 2)
+
+
+class TestAjustesPrueba2(Base):
+    def test_puntaje_dudoso_con_poca_interaccion(self):
+        hist = "1000,1000,1000,1000,1000,1000,1000,1000"
+        out = json.loads(self.run_cli("puntaje", "--vistas", "20000", "--historial", hist,
+                                      "--interacciones", "300", "--historial-interacciones", "80,80,80,80,80,80,80,80")[1])
+        self.assertEqual(out["veredicto"], "dudoso")
+        self.assertEqual(out["veredicto_por_vistas"], "estudiar")
+
+    def test_video_evento_validado_y_completo(self):
+        code, _, err = self.run_cli("video-nuevo", "--descripcion", "x", "--evento", "NOEXISTE")
+        self.assertEqual(code, 2)
+        _, eid, _ = self.run_cli("evento-nuevo", "--titulo", "Mercado", "--fecha", "2026-12-05")
+        _, vid, _ = self.run_cli("video-nuevo", "--descripcion", "x", "--attr", "musica=propia", "--evento", eid[:8])
+        self.assertEqual(self.run_cli("video-listar")[0], 0)
+        self.assertEqual(redes.leer_ficha(os.path.join(self.raiz, "videos", vid + ".md"))[0]["evento_id"], eid)
+
+    def test_carpeta_vacia_dice_sin_videos(self):
+        os.makedirs(os.path.join(self.raiz, "videos"), exist_ok=True)
+        self.assertIn("(sin videos)", self.run_cli("video-listar")[1])
+
+    def test_consulta_con_tipo(self):
+        self.run_cli("consulta-registrar", "--canal", "whatsapp", "--tipo", "pedido", "--fecha", "2026-11-30")
+        self.run_cli("consulta-registrar", "--canal", "whatsapp", "--tipo", "pregunta de precio", "--fecha", "2026-11-30")
+        out = self.run_cli("consulta-resumen")[1]
+        self.assertIn("pedido: 1", out)
+        self.assertTrue(open(os.path.join(self.raiz, "seguimiento", "consultas.csv")).readline().startswith("fecha,canal,tipo,"))
+
+    def test_texto_en_pantalla_de_historia(self):
+        code, pid, _ = self.run_cli("pub-nueva", self.video(), "--red", "instagram", "--formato", "historia", "--texto-en-pantalla", "Este sábado, 6 am")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.ficha(pid)["texto_pantalla"], "Este sábado, 6 am")
+        self.assertEqual(self.run_cli("pub-editar", pid, "--texto-en-pantalla", "Nuevo")[0], 0)
+
+    def test_poda_incluye_elegidas_y_estancadas(self):
+        self.escribir("config/plazos.yaml", "poda_ideas_dias: 30\n")
+        _, iid, _ = self.run_cli("idea-nueva", "--titulo", "Vieja elegida", "--origen", "propia")
+        self.run_cli("idea-estado", iid, "elegida")
+        self.pub(self.video())
+        os.environ["REDES_HOY"] = "2027-03-01"
+        res = json.loads(self.run_cli("poda-listar", "--json")[1])
+        self.assertEqual(len(res["ideas"]), 1)
+        self.assertEqual(len(res["estancadas"]), 1)
 
 
 class TestFicha(Base):

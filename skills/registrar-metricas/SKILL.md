@@ -25,10 +25,10 @@ Se llama desde la raíz de la marca.
    ```
    python tools/redes.py puntaje --vistas V --historial v1,v2,... --interacciones I --historial-interacciones i1,i2,...
    ```
-   Si no hay historial suficiente (menos de 3), no lo fuerces: acumula más antes de sacar conclusiones.
-5. Consultas: si la persona recibió mensajes o llamadas a raíz de algo, anótalo con `python tools/redes.py consulta-registrar --canal ... --origen "..." --publicacion ID`. Ese es el KPI real de la marca; las vistas son señal de apoyo.
-6. Aprendizajes: escribe en `seguimiento/aprendizajes.md` (máximo `topes.aprendizajes`, por defecto 10) lo que se ve con evidencia. Un aprendizaje lleva qué pasó, con qué publicaciones (ids) y cuánto. Con una sola publicación es una pista, no una regla: márcalo así. Si el tope está lleno, fusiona o quita los más flojos.
-7. Ganchos: si una publicación propia con puntaje 3 o más usó un gancho listado como hipótesis en `referencias/ganchos.md`, pásalo a confirmado con su enlace. Si falla dos veces, déjalo descartado.
+   Si la marca es nueva y no tiene historial propio (menos de 3 publicaciones), no lo fuerces: acumula más antes de sacar conclusiones, y pide a la persona que pegue las vistas de sus últimas publicaciones si ya tenía la cuenta. Guarda la mediana de cada red en `referencias/linea-base.csv` con el nombre de la propia cuenta. Un veredicto "dudoso" significa muchas vistas con poca interacción: no lo cuentes como acierto.
+5. Consultas: si la persona recibió mensajes o llamadas a raíz de algo, anótalo con `python tools/redes.py consulta-registrar --canal ... --tipo ... --origen "..." --publicacion ID`. Ese es el KPI real de la marca; las vistas son señal de apoyo.
+6. Aprendizajes: escribe en `seguimiento/aprendizajes.md` (máximo `topes.aprendizajes`, por defecto 10) lo que se ve con evidencia. Un aprendizaje lleva qué pasó, con qué publicaciones (ids) y cuánto. Con una sola publicación es una pista, no una regla: márcalo así y no lo conviertas en gancho confirmado. Si el tope está lleno, fusiona o quita los más flojos.
+7. Ganchos: un gancho de `referencias/ganchos.md` pasa de hipótesis a confirmado solo si **dos** publicaciones propias que lo usaron tienen puntaje 3 o más (con una, queda como "pista"). Si falla dos veces con puntaje menor a 1, déjalo descartado.
 8. Resume en pocas líneas: qué rindió, qué no, qué probar, y cuántas consultas llegaron.
 
 ## Reglas

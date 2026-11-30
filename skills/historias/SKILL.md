@@ -22,7 +22,7 @@ Se llama desde la raíz de la marca. Lee `config/marca.yaml`: si la marca no usa
 
 ## Límites de las historias programadas
 
-Según lo investigado el 2026-11-30 (verifícalo si pasó tiempo, puede cambiar): programadas por un programador externo se publican sin caption, sin sticker de enlace y sin audio, con un máximo de 60 segundos y 100 MB. Los stickers de encuesta o de preguntas, y el audio, los pone la persona al publicar dentro de la app. Por eso una historia con stickers va en modo `manual`, aunque la cuenta use otro modo para sus videos.
+Verificado el 2026-11-30 en la documentación de varios programadores (Buffer, Later, Planoly, Metricool): las historias que programa una herramienta externa se publican sin texto en pantalla, sin stickers, sin enlaces, sin menciones y sin música. El video dura de 3 a 60 segundos y pesa hasta 100 MB; la foto es JPEG de hasta 8 MB. Los programadores ofrecen un modo "recordatorio" (notificación al teléfono) para publicar a mano lo que no se puede automatizar. Por eso una historia con texto, stickers, enlace o música va en modo `manual` (la persona la termina en la app), aunque la cuenta use otro modo para sus videos. Los límites pueden cambiar: si pasaron meses, vuelve a comprobarlos.
 
 ## Pasar de plan a publicación
 
@@ -31,9 +31,9 @@ Una historia que se programa pasa por el flujo normal, con los mismos controles:
 1. Registra su material con `registrar-clip` (es una ficha de video más, con sus atributos).
 2. Crea la publicación con el formato de historia:
    ```
-   python tools/redes.py pub-nueva ID --red instagram --formato historia --fecha-sugerida AAAA-MM-DDTHH:MM --programador manual
+   python tools/redes.py pub-nueva ID --red instagram --formato historia --texto-en-pantalla "..." --fecha-sugerida AAAA-MM-DDTHH:MM --programador manual
    ```
-   Una historia no exige caption.
+   Una historia no exige caption. El texto que va sobre la imagen se guarda en `--texto-en-pantalla` (se edita con `pub-editar`).
 3. Avanza con `preparar-publicacion` y `programar-y-sincronizar`.
 
 Las historias que la persona sube sola, sin programarlas, no hace falta registrarlas. El plan sirve de guía.

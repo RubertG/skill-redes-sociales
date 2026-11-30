@@ -14,7 +14,7 @@ Verificado contra una conexión real el 2026-11-30. Si el servidor cambia, descu
 
 - `schedule_minutes` es relativo a ahora y vale 60 por defecto. Calcula los minutos hasta `fecha_programada` en la zona de `config/marca.yaml` (`zona`). Si la herramienta ofrece una fecha absoluta, úsala. Deja al menos 15 minutos de margen para poder cancelar con `posts_delete`.
 - Tras crear, lee la publicación con `posts_get` y comprueba que la hora programada sea la que se quería. Si no coincide, corrige con `posts_update` antes de seguir.
-- Si Zernio rechaza un valor grande de `schedule_minutes` (14 días son unos 20.000 minutos), no lo fuerces: programa solo lo que entre en la ventana que acepte y deja el resto en `aprobado` para la siguiente pasada. Anota el límite que descubras en `docs/pendientes.md` del repo de las skills.
+- Si Zernio rechaza un valor grande de `schedule_minutes` (14 días son unos 20.000 minutos), no lo fuerces: programa solo lo que entre en la ventana que acepte y deja el resto en `aprobado` para la siguiente pasada. Anota el límite que descubras en `CLAUDE.md` de la marca, para no volver a probarlo, y avisa a la persona para que lo pase al repo de las skills.
 - No hay un parámetro de aprobación obligatoria en `posts_create`. El control humano es la confirmación explícita de la lista antes de programar. Si la persona quiere un último clic, usa `is_draft=true` y que ella programe o publique desde Zernio.
 
 ## Sincronizar

@@ -28,5 +28,13 @@
 - [ ] `investigar-nicho` con el navegador: qué redes se leen sin iniciar sesión y qué tan fiables son las cifras
 - [ ] Que `proponer-ideas` dé propuestas concretas y no genéricas
 - [ ] Herramientas de analítica y de bandeja del MCP de Zernio (nombres y alcance, para `registrar-metricas` y `responder-pendientes`)
-- [ ] Límites de las historias programadas (verificar si cambiaron)
-- [ ] Mínimo de gasto de TikTok Ads Manager (verificar si cambió)
+- [x] Límites de las historias programadas verificados (2026-11-30): sin texto, stickers, enlaces ni música; 3 a 60 s, 100 MB; foto JPEG 8 MB
+- [x] Mínimo de TikTok Ads Manager verificado (2026-11-30): más de 50 USD por campaña y 20 por grupo, por día
+
+## Segunda corrida simulada (Café Gualilo, 2026-11-30)
+- [x] Corregido: `puntaje` devuelve "dudoso" con muchas vistas y poca interacción; `video-nuevo --evento` valida y guarda el id completo; "(sin videos)" en carpeta vacía; `consultas.csv` con columna `tipo` y cabecera igual en la skill; `validar` ya no avisa para siempre por `publicado` confirmado con motivo; `poda-listar` incluye ideas elegidas y publicaciones atascadas; campo `--texto-en-pantalla` para historias
+- [x] Corregido en las skills: contacto/WhatsApp en la entrevista, pregunta llana de avisar o bloquear, atributo para el peor caso, modo mixto por cuenta, formato de `topes`, "hasta 5" ideas adaptadas, gancho confirmado con dos aciertos, resumir (no copiar) textos hostiles, conteo del mínimo semanal
+- [ ] Límite de honestidad: el script no puede comprobar que la dueña dijo "sí" (`--por`, `--motivo` son texto). La protección es de proceso; una versión futura podría pedir una frase de confirmación que la persona escribe
+- [ ] `pub-estado publicado` no compara contra la fecha programada ni guarda la fecha real de publicación
+- [ ] `investigar-nicho`: TikTok e Instagram bloquean la lectura automática (robots) desde herramientas web; falta probarlo con el navegador de la persona
+- [ ] Un video con menores y adultos en el mismo cuadro depende de que el atributo se defina para el peor caso (probar en la entrevista real)
