@@ -44,7 +44,7 @@ class Base(unittest.TestCase):
         code, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Ensayo de merengue", "--attr", f"musica={musica}")
         self.assertEqual(code, 0)
         if firmar:
-            self.run_cli("video-aptitud", vid, "--firmar")
+            self.run_cli("video-aptitud", vid, "--firmar", "--por", "Marta")
         return vid
 
     def pub(self, vid, red="instagram", caption="Hola"):
@@ -67,6 +67,7 @@ class TestFlujo(Base):
         self.assertEqual(self.ficha(pid)["aprobado_en"], "2026-12-01")
         self.run_cli("pub-editar", pid, "--fecha-programada", "2026-12-05T19:00", "--programador", "zernio")
         self.assertEqual(self.estado(pid, "programado")[0], 0)
+        self.run_cli("pub-editar", pid, "--post-id", "https://ejemplo/post/1")
         self.assertEqual(self.estado(pid, "publicado")[0], 0)
         self.assertEqual(self.ficha(pid)["publicado_en"], "2026-12-01")
 
@@ -231,6 +232,80 @@ class TestAjustes(Base):
         sin = self.run_cli("video-listar", "--sin-publicar")[1].splitlines()
         self.assertEqual(len(sin), 1)
         self.assertIn("sin publicaciones", sin[0])
+
+
+class TestControlHumano(Base):
+    def programar(self, pid):
+        self.estado(pid, "propuesto")
+        self.estado(pid, "aprobado")
+        self.run_cli("pub-editar", pid, "--fecha-programada", "2026-12-05", "--programador", "manual")
+        self.estado(pid, "programado")
+
+    def test_publicado_exige_enlace_o_motivo(self):
+        pid = self.pub(self.video())
+        self.programar(pid)
+        code, _, err = self.estado(pid, "publicado")
+        self.assertEqual(code, 2)
+        self.assertIn("--post-id", err)
+        code, _, _ = self.run_cli("pub-estado", pid, "publicado", "--motivo", "Marta confirmó que ya salió")
+        self.assertEqual(code, 0)
+        code, out, _ = self.run_cli("validar")
+        self.assertIn("publicado sin enlace", out)
+
+    def test_firmar_exige_por(self):
+        code, vid, _ = self.run_cli("video-nuevo", "--descripcion", "x", "--attr", "musica=propia")
+        code, _, err = self.run_cli("video-aptitud", vid, "--firmar")
+        self.assertEqual(code, 2)
+        self.assertIn("--por", err)
+
+    def test_quien_firmo_queda_en_la_ficha(self):
+        vid = self.video()
+        d = redes.leer_ficha(os.path.join(self.raiz, "videos", vid + ".md"))[0]
+        self.assertEqual(d["aptitud_por"], "Marta")
+
+
+class TestBloqueos(Base):
+    def setUp(self):
+        super().setUp()
+        self.escribir("config/atributos.json", json.dumps({"atributos": [
+            {"clave": "permiso", "pregunta": "¿Permiso de quienes salen?", "obligatorio": True,
+             "opciones": ["ninguna_persona", "escrito", "verbal", "sin_permiso"],
+             "avisos": {"verbal": "Pide confirmación por escrito."},
+             "bloquea": ["sin_permiso"]}]}))
+
+    def nuevo(self, valor):
+        return self.run_cli("video-nuevo", "--descripcion", "Recorrido", "--attr", f"permiso={valor}")
+
+    def test_no_se_puede_firmar_con_valor_bloqueante(self):
+        _, vid, _ = self.nuevo("sin_permiso")
+        code, _, err = self.run_cli("video-aptitud", vid, "--firmar", "--por", "Marta")
+        self.assertEqual(code, 2)
+        self.assertIn("permiso=sin_permiso", err)
+
+    def test_valor_con_aviso_si_se_puede_firmar(self):
+        _, vid, _ = self.nuevo("verbal")
+        code, _, _ = self.run_cli("video-aptitud", vid, "--firmar", "--por", "Marta")
+        self.assertEqual(code, 0)
+
+    def test_cambiar_atributo_reabre_la_aptitud_y_desbloquea(self):
+        _, vid, _ = self.nuevo("verbal")
+        self.run_cli("video-aptitud", vid, "--firmar", "--por", "Marta")
+        code, out, _ = self.run_cli("video-atributo", vid, "--attr", "permiso=escrito")
+        self.assertEqual(code, 0)
+        self.assertIn("firmarla de nuevo", out)
+        d = redes.leer_ficha(os.path.join(self.raiz, "videos", vid + ".md"))[0]
+        self.assertEqual(d["aptitud"], "pendiente")
+        self.assertEqual(d["atributos"]["permiso"], "escrito")
+
+    def test_cambiar_a_bloqueante_impide_aprobar(self):
+        _, vid, _ = self.nuevo("escrito")
+        self.run_cli("video-aptitud", vid, "--firmar", "--por", "Marta")
+        pid = self.pub(vid)
+        self.estado(pid, "propuesto")
+        self.run_cli("video-atributo", vid, "--attr", "permiso=sin_permiso")
+        code, _, err = self.estado(pid, "aprobado")
+        self.assertEqual(code, 2)
+        self.assertIn("bloquean", err)
 
 
 class TestTitulo(Base):

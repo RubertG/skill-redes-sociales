@@ -15,14 +15,15 @@ Convierte un video registrado en publicaciones listas para aprobar, una por red.
    - Caption en la voz de la marca, con la acción que sirve al KPI (por ejemplo un enlace `wa.me` si el KPI son consultas).
    - Hashtags.
    - Fecha sugerida. Si existe `seguimiento/` con horarios que funcionaron, úsalos; si no, propón una y di que es una hipótesis.
-   - Límites de la red: Instagram acepta reels hasta 15 minutos, YouTube sin canal verificado llega a 15 minutos, TikTok no tiene historias.
+   - Respeta los límites de cada red. Si dudas de uno, verifícalo en vez de afirmarlo.
+   - YouTube exige título: propónlo y guárdalo con `--titulo`.
 4. Muestra los borradores juntos y deja que la persona los edite. Aplica los cambios que pida.
 5. Cuando la persona los acepte, crea y avanza cada publicación:
    ```
    python tools/redes.py pub-nueva ID --red instagram --caption "..." --hashtags "a,b" --fecha-sugerida 2026-12-05T19:00 --programador zernio
    python tools/redes.py pub-estado ID-corto-instagram propuesto
    ```
-   El `--programador` sale de `config/marca.yaml` para esa red.
+   El `--programador` sale de `config/marca.yaml` para esa red. `ID-corto-instagram` es el formato que muestra `listar` (los primeros 8 caracteres del video, un guion y la red); también sirve el id largo que imprime `pub-nueva`.
 6. Pasar a `aprobado` solo cuando la persona lo diga de forma explícita:
    ```
    python tools/redes.py pub-estado ID-corto-instagram aprobado

@@ -15,20 +15,25 @@ Da de alta una marca para gestionar sus redes sociales con Claude. Sirve para cu
 4. Fuera de Git no se borra nada sin confirmación explícita.
 5. Un repo por marca. Las marcas no comparten datos.
 6. Se pregunta por rondas cortas. Enter acepta el valor por defecto. Cada lista tiene sugerencias y un campo de texto libre para agregar lo propio.
+7. Habla en lenguaje llano: la persona no es técnica por defecto. No uses términos como KPI, MCP, programador, aptitud o poda sin explicarlos en una frase corta, y no le pidas trabajo que es tuyo: nombres de campos, claves de archivos, estructura de atributos y valores técnicos los decides tú. Agrupa las preguntas en bloques cortos, como una conversación, no como un formulario.
 
 ## Antes de empezar
 
-Pregunta dónde crear el repo (ruta y nombre) y si ya existe algo. Si la carpeta tiene contenido, no lo sobrescribas: muestra qué hay y pregunta.
+Pregunta en qué carpeta crear la marca y cómo se llama. Si la carpeta tiene contenido, no lo sobrescribas: muestra qué hay y pregunta.
 
-## Ronda 0 · Entorno (opcional, decide la persona)
+## Ronda 0 · Cómo quiere trabajar
 
-Ofrece como casillas, cada una puede aceptarse o rechazarse:
+Dos preguntas en lenguaje llano. "No" y "no sé" son respuestas válidas y no se insiste.
 
-- Crear un repo privado en GitHub (subir a GitHub lo decide la persona, nunca se automatiza).
-- Conectar Google Drive para los videos finales.
-- Conectar un programador (Zernio recomendado). Se registra dentro de la carpeta de esta marca y con el nombre `zernio-<marca>`, para que cada marca use su propia cuenta de Zernio (ver Ronda 5).
+1. "¿Quieres guardar un historial de cambios y una copia en la nube, o todo solo en tu computador?"
+   - Historial: haz `git init -b main` en la carpeta (solo local).
+   - Copia en la nube (GitHub): deja el repo listo, pero subirlo lo decide siempre la persona; nunca se automatiza.
+   - Drive para los videos: comprueba si Drive está realmente conectado a Claude, no lo des por hecho.
+2. "¿Publicas tú desde el celular o el computador, o quieres que Claude deje las publicaciones programadas?"
+   - Si publica ella misma, todas las redes quedan en modo `manual` y no se habla de herramientas de programación.
+   - Si quiere programación automática, sigue en la Ronda 5.
 
-Valida en ese momento si GitHub, Drive o el MCP están realmente conectados a Claude. Lo rechazado o no disponible va a `pendientes-de-config.md` con el paso para conectarlo luego.
+Si la persona dice que no quiere pagar o no conoce algo, no insistas ni muestres precios. Lo que no se active va a `pendientes-de-config.md` con una línea sobre cómo activarlo después.
 
 ## Ronda 1 · Identidad
 
@@ -38,7 +43,7 @@ Nombre, qué es, a qué se dedica, ciudad o región, idioma. Una frase de qué h
 
 Explica la diferencia entre métrica de vanidad (vistas, likes) y acción de negocio (consultas, reservas, mensajes). Propón 3 o 4 opciones según el tipo de negocio, pregunta dónde se puede contar cada una y define una métrica secundaria. Si el KPI ideal no se puede medir, di cuál es el sustituto y márcalo como sustituto.
 
-Ejemplo de captura: una banda cuenta consultas de contratación (llamadas, WhatsApp, a veces Instagram) con una pregunta semanal y enlaces `wa.me` por red. Se guarda en `seguimiento/consultas.csv`. Guarda en `marca/kpi.md`.
+Ejemplos de captura, solo como ilustración: una banda cuenta consultas de contratación con enlaces `wa.me` por red; una cabaña le pregunta a cada cliente "¿cómo nos conociste?" y la persona cuenta las consultas ella misma cada semana. Si la marca no puede saber qué publicación trajo cada consulta, dilo y acuerda cómo se aproxima. Crea `seguimiento/consultas.csv` solo con la cabecera (`fecha,canal,de_donde_vino,nota`). Quien lo llenará es la skill `registrar-metricas`, que todavía no existe: hasta entonces, la persona anota a mano o por el chat. Guarda en `marca/kpi.md`.
 
 ## Ronda 3 · Audiencia
 
@@ -50,15 +55,17 @@ Tono, palabras que sí y no, nivel de humor, ejemplos de frases propias si los h
 
 ## Ronda 5 · Redes y modo de publicación por cuenta
 
-Para cada red (Instagram, TikTok, Facebook, YouTube; otras si la persona las pide) pregunta:
+Pregunta solo por las redes que la marca usa o quiere usar (Instagram, TikTok, Facebook, YouTube u otras). Para cada una:
 
-- ¿Existe la cuenta? ¿Qué tipo es? Instagram debe ser empresa o creador. Facebook, una página con permisos de administrador. TikTok se recomienda en cuenta de empresa (el cambio es gratis, dentro de la app y sin documentos). Si no se puede, queda como excepción: se publica por la vía de app de desarrollador, sin bandeja de comentarios y mensajes.
-- Modo de publicación de esa cuenta. Cada cuenta elige el suyo, se pueden mezclar:
-  - `zernio`: se programa por el MCP del programador. Con `requiresApproval` nada sale sin aprobar. Las cuentas de anuncios NO se conectan al programador porque también cuentan como cuenta y suben el costo.
-  - `chrome`: Claude abre en el navegador de la persona el programador nativo de la red, sube el archivo, pega caption y hashtags y deja la fecha. El clic final de programar lo da la persona.
-  - `manual`: Claude entrega el kit de publicación (caption, hashtags, fecha sugerida) y la persona sube el video.
+- ¿Existe la cuenta y de qué tipo? Instagram debe ser empresa o creador. Facebook, una página con permisos de administrador. TikTok se recomienda en cuenta de empresa (el cambio es gratis, dentro de la app y sin documentos); si no se puede, queda como excepción: se publica por la vía de app de desarrollador, sin bandeja de comentarios y mensajes.
+- Cómo se publica esa cuenta. Cada cuenta elige el suyo, se pueden mezclar:
+  - `zernio`: Claude deja la publicación programada en la herramienta de programación (Zernio) después de que la persona confirme la lista. Las cuentas de anuncios NO se conectan al programador porque también cuentan como cuenta y suben el costo.
+  - `chrome`: Claude abre en el navegador de la persona el programador nativo de la red, sube el archivo, pega caption y hashtags y deja la fecha. El clic final lo da la persona.
+  - `manual`: Claude entrega el kit (caption, hashtags, fecha sugerida) y la persona publica o programa por su cuenta: desde la app del celular, Meta Business Suite o donde prefiera.
 
-Zernio es por marca, nunca global. Cada marca puede tener su propia cuenta de Zernio, así que el MCP se registra desde la carpeta de la marca, con el alcance por defecto (solo ese proyecto) y un nombre que incluya la marca:
+Si todas las cuentas van en `manual`, no menciones Zernio ni precios y deja `mcp: ""`. Solo si la persona quiere programación automática ofrece, en este orden: conectar Zernio (explica los pasos), conectar otro programador, modo `chrome`, modo `manual`. Zernio cobra por cuenta conectada: las dos primeras son gratis y de la tercera a la décima cuestan 6 dólares al mes cada una. Verifica el precio actual antes de decirlo.
+
+Si alguna cuenta usa `zernio`, Zernio es por marca, nunca global. Cada marca puede tener su propia cuenta de Zernio, así que el MCP se registra desde la carpeta de la marca, con el alcance por defecto (solo ese proyecto) y un nombre que incluya la marca:
 
 ```
 claude mcp add --transport http zernio-<marca> https://mcp.zernio.com/mcp
@@ -66,14 +73,13 @@ claude mcp add --transport http zernio-<marca> https://mcp.zernio.com/mcp
 
 Después se inicia sesión con `/mcp`, eligiendo `zernio-<marca>` y aprobando en el navegador con la cuenta de Zernio de esa marca. No uses `--scope user`: dejaría una sola cuenta en todos los proyectos. Si prefieres compartir la configuración por Git, `--scope project` crea `.mcp.json` sin secretos (el acceso es por OAuth) y cada persona inicia su propia sesión. Guarda el nombre elegido en `config/marca.yaml` (campo `mcp`) y valida que ese servidor esté conectado antes de programar.
 
-Si no hay MCP conectado, ofrece en este orden: conectar Zernio (explica los pasos), conectar otro programador, modo `chrome`, modo `manual`. Zernio cobra por cuenta conectada: las dos primeras son gratis y de la tercera a la décima cuestan 6 dólares al mes cada una. Verifica el precio actual antes de decirlo.
-
-Avisos por red para decir en voz alta: las historias se programan en Instagram y Facebook, no en TikTok. YouTube pide verificar el canal por teléfono para subir videos de más de 15 minutos. Instagram limita las historias a 60 segundos.
+Avisos por red, solo de las redes que la marca eligió: las historias se programan en Instagram y Facebook, no en TikTok. YouTube pide verificar el canal por teléfono para subir videos de más de 15 minutos. Instagram limita las historias a 60 segundos. Verifica estos límites si pasó tiempo, pueden cambiar.
 
 Guarda en `config/marca.yaml`:
 
 ```yaml
-mcp: zernio-<marca>        # nombre del servidor MCP registrado en esta carpeta
+mcp: zernio-<marca>        # servidor MCP de esta carpeta; "" si no hay programador
+zona: America/Bogota       # zona horaria de la marca, deducida de su ciudad
 redes:
   instagram: { handle: "", tipo: empresa, programador: zernio }
   tiktok:    { handle: "", tipo: personal, programador: chrome, excepcion: sin_cuenta_empresa }
@@ -97,56 +103,53 @@ Los riesgos salen de esta marca, no de una plantilla por sector. Construye la li
 
 De cada riesgo surgen las condiciones de aptitud de un video: la ficha lleva una aptitud firmada por la persona antes de pasar a aprobado.
 
-Después separa dos tipos de riesgo:
+Después separa dos tipos de riesgo, sin repetir ninguno en los dos lados:
 
-1. **Propiedades que se pueden clasificar al registrar el video** (por ejemplo "música: propia, adaptación, ajena, sin música", o "personas en cuadro: ninguna, con permiso, sin permiso"). Conviértelas en atributos de video. Pregunta por cada una: clave corta, pregunta, opciones, si es obligatoria y qué aviso mostrar cuando se elija una opción de riesgo. Guárdalas en `config/atributos.json`:
+1. **Propiedades que se pueden clasificar al registrar el video** (por ejemplo "música: propia, adaptación, ajena, sin música", o "personas en cuadro: ninguna, permiso escrito, permiso verbal, sin permiso"). Conviértelas en atributos de video. La clave, la pregunta y las opciones las redactas tú a partir de lo que la persona contó: no se las pidas. Lo único que decides con ella, en palabras simples, es qué pasa con cada opción de riesgo: solo se avisa (`avisos`) o se bloquea (`bloquea`). Con una opción bloqueada el video no se puede firmar ni aprobar hasta que el valor cambie, y el cambio se hace con `video-atributo`. Guárdalo en `config/atributos.json`:
 
 ```json
 {"atributos": [
   {"clave": "personas_en_cuadro", "pregunta": "¿Aparecen personas?", "obligatorio": true,
-   "opciones": ["ninguna", "con_permiso", "sin_permiso"],
-   "avisos": {"sin_permiso": "No publicar sin permiso firmado."}}
+   "opciones": ["ninguna", "permiso_escrito", "permiso_verbal", "sin_permiso"],
+   "avisos": {"permiso_verbal": "Pide confirmación por escrito antes de publicar."},
+   "bloquea": ["sin_permiso"]}
 ]}
 ```
 
-2. **Reglas generales que solo se confirman al firmar la aptitud.** Van en `marca/aptitud.md` como lista de casillas.
+2. **Condiciones generales que solo se confirman al firmar la aptitud.** Van en `marca/aptitud.md` como casillas, y solo lo que NO es un atributo. Un riesgo que ya es atributo no se repite como casilla.
 
-No inventes atributos que la marca no necesita: si la marca no tiene ninguno, deja el archivo con `{"atributos": []}`. Las marcas cambian: la persona puede volver a editar `config/atributos.json` más adelante. Los videos ya registrados conservan lo que tenían; solo los nuevos se validan contra la definición vigente. No exijas pruebas previas de nada: cada riesgo se evalúa en el flujo de cada video. Si el riesgo toca derechos o temas legales, di que no es asesoría legal.
+No inventes atributos que la marca no necesita: si no tiene ninguno, deja el archivo con `{"atributos": []}`. Las marcas cambian: la persona puede volver a editar `config/atributos.json` más adelante. Los videos ya registrados conservan lo que tenían; solo los nuevos se validan contra la definición vigente. No exijas pruebas previas de nada: cada riesgo se evalúa en el flujo de cada video. Si un riesgo toca derechos o temas legales, di que no es asesoría legal, tanto aquí como en el aviso del atributo.
 
 Pregunta aparte: ¿qué nunca se publica? Da sugerencias y un campo de texto libre. Guarda en `marca/aptitud.md` y `marca/nunca-se-publica.md`.
 
 ## Ronda 8 · Módulos
 
-Pregunta cuáles activar. Cada uno agrega sus carpetas y sus skills.
+Pregunta en palabras simples cuáles quiere. Hoy estas skills **todavía no existen**: calendario de fechas importantes (eventos, ensayos, presentaciones, puentes festivos, temporadas de alta o baja demanda), pauta (campañas), historias, bandeja (comentarios y mensajes, con respuestas siempre aprobadas por una persona) e investigación de nicho. Para cada módulo que active, crea solo su carpeta y anota en `CLAUDE.md` y en `pendientes-de-config.md` "módulo activado, skill pendiente". Las skills disponibles hoy son `registrar-clip`, `preparar-publicacion` y `programar-y-sincronizar`; dilo claro.
 
-- Eventos y compromisos (fechas, ensayos, presentaciones)
-- Pauta (campañas)
-- Historias
-- Bandeja (comentarios y mensajes con respuestas siempre aprobadas)
-- Investigación de nicho
+Si activa pauta, aclara los caminos según las redes que usa: Meta por su MCP oficial, donde Claude analiza y redacta y la persona activa; TikTok por Promote dentro de la app, donde Claude prepara qué impulsar, con cuánto y por qué, y la persona lo lanza desde el teléfono. Ads Manager de TikTok exige mínimos altos (más de 50 dólares diarios por campaña) y no suele servir a marcas pequeñas.
 
-Si activa pauta, aclara los dos caminos: Meta por su MCP oficial, donde Claude analiza y redacta y la persona activa. TikTok por Promote dentro de la app, donde Claude prepara qué impulsar, con cuánto y por qué, y la persona lo lanza desde el teléfono. Ads Manager de TikTok exige mínimos altos (más de 50 dólares diarios por campaña) y no suele servir a marcas pequeñas.
+## Ronda 9 · Plazos
 
-## Ronda 9 · Plazos (todo con valor por defecto, Enter lo acepta)
+No la hagas una entrevista. Presenta lo normal en una frase ("usaremos lo normal: planificar los lunes, mirar dos semanas, que una publicación aprobada caduque a los 15 días...") y pregunta una sola vez: "¿lo dejamos así o quieres cambiar algo?". Si la marca publica sola, ajusta el mínimo de publicaciones a algo realista según lo que contó. Guarda en `config/plazos.yaml` con exactamente estas claves (el script solo lee `vencimiento_aprobado_dias`, las demás las usarán las skills de planificación y poda):
 
-| Parámetro | Defecto |
-|---|---|
-| Día de planificación | lunes |
-| Horizonte | 14 días (semana 1 firme, semana 2 tentativa) |
-| Vencimiento de aprobado | 15 días, solo cuenta hasta programado; luego vuelve a propuesto |
-| Poda de ideas | 30 días |
-| Archivo de publicaciones | 90 días |
-| Purga de interacciones | 30 días |
-| Mínimo de publicaciones | 3 por semana |
-| Topes | 10 ideas, 10 pendientes, 10 aprendizajes, 15 referencias |
-| Bandeja | 2 o 3 veces por semana |
-| Rutina mensual | primera semana |
+| Clave | Defecto | Qué significa |
+|---|---|---|
+| `dia_planificacion` | lunes | día en que se planifica |
+| `horizonte_dias` | 14 | semana 1 firme, semana 2 tentativa |
+| `vencimiento_aprobado_dias` | 15 | una aprobada que no se programa vuelve a propuesta; solo cuenta hasta programar |
+| `poda_ideas_dias` | 30 | ideas sin uso se revisan |
+| `archivo_publicaciones_dias` | 90 | publicaciones viejas se archivan |
+| `purga_interacciones_dias` | 30 | comentarios y mensajes viejos se revisan |
+| `minimo_publicaciones_semana` | 3 | mínimo semanal |
+| `topes` | 10 ideas, 10 pendientes, 10 aprendizajes, 15 referencias | límites de listas |
+| `bandeja_veces_semana` | 2 o 3 | cada cuánto se revisan comentarios y mensajes |
+| `rutina_mensual` | primera semana | cuándo se hace el repaso mensual |
 
-Guarda en `config/plazos.yaml`.
+La poda y la purga nunca borran solas: siempre preguntan elemento por elemento.
 
 ## Ronda 10 · Nicho (si activó investigación)
 
-Pide 5 a 10 cuentas de referencia del nicho y el enfoque de la marca. Explica el método: puntaje atípico = vistas del post dividido por la mediana de los últimos 10 a 12 posts de esa cuenta; 3x se mira y 5x se estudia; se descartan vistas sin interacción, publicaciones patrocinadas y casos donde el formato o la audiencia no aplican. Guarda en `referencias/cuentas.md`.
+Explica en palabras simples: se buscan publicaciones de cuentas parecidas que funcionaron mucho mejor que lo normal de esa misma cuenta, y se estudia por qué. Pide 5 a 10 cuentas de referencia y el enfoque de la marca. Si no recuerda nombres exactos, anota lo que sepa en `referencias/cuentas.md` como pendiente de completar. Si la persona no maneja métricas de alcance, no se las expliques; para quien las quiera, el método es: puntaje atípico = vistas del post dividido por la mediana de los últimos 10 a 12 posts de esa cuenta; 3x se mira y 5x se estudia; se descartan vistas sin interacción, publicaciones patrocinadas y casos donde el formato o la audiencia no aplican.
 
 ## Generar
 
@@ -155,7 +158,7 @@ Crea:
 ```
 <marca>/
   CLAUDE.md             # reglas, defaults, modo de cada red, versión de redes.py, índice
-  config/               # marca.yaml, plazos.yaml, atributos.json
+  config/               # marca.yaml (siempre; redes.py lo usa para ubicar la marca), plazos.yaml, atributos.json
   marca/                # identidad, kpi, audiencia, voz, pilares, aptitud, nunca-se-publica
   videos/               # una ficha .md por video (cabecera YAML)
   publicaciones/        # una ficha por video y red
@@ -167,14 +170,14 @@ Crea:
   .gitignore            # excluye formatos de video, material-bruto, interacciones, .env
 ```
 
-Herramienta de fichas: copia `scripts/redes.py` (está junto a este SKILL.md) a `<marca>/tools/redes.py`. Así el repo de la marca funciona solo y se puede compartir. Después comprueba que corre con `python tools/redes.py --version` y anota la versión en `CLAUDE.md`. Esa copia es la única que escribe `videos/` y `publicaciones/`: las demás skills la llaman con `python tools/redes.py ...` desde la raíz de la marca. No inventes otro escritor. Si Python no está disponible, dilo y deja anotado en `pendientes-de-config.md`.
+Herramienta de fichas: copia `scripts/redes.py` (está junto a este SKILL.md) a `<marca>/tools/redes.py`. Así el repo de la marca funciona solo y se puede compartir. Después haz una prueba de humo desde la raíz de la marca: `python tools/redes.py --version`, `python tools/redes.py validar` (debe decir "Todo en orden.") y `python tools/redes.py video-listar` (debe decir "(sin videos)"). Anota la versión en `CLAUDE.md`. Esa copia es la única que escribe `videos/` y `publicaciones/`: las demás skills la llaman con `python tools/redes.py ...` desde la raíz de la marca. No inventes otro escritor. Si Python no está disponible, dilo y deja anotado en `pendientes-de-config.md`.
 
 Reglas del repo: Git guarda archivos ligeros y fichas. Videos finales, fotos pesadas y archivo por año van a Drive. Si Drive no está conectado o el archivo es muy grande, la ficha guarda la ruta local y el ID de Drive se resuelve después.
 
 Estados de la publicación: entrada, propuesto, aprobado, programado, publicado, archivado y fallido. No se llega a programado sin fecha y sin referencia al video. Quien programa es dueño desde ahí; la sincronización reporta diferencias y nunca sobrescribe en silencio.
 
-Si la persona activó GitHub, deja el repo listo pero no subas nada: subir lo decide ella.
+Si hubo Git, haz el primer commit solo con la identidad que la persona indique para este repo (nombre y correo): si no está configurada en el repo, pregúntala y no uses la global sin preguntar. Si activó GitHub, deja el repo listo pero no subas nada: subir lo decide ella.
 
 ## Al terminar
 
-Muestra en 6 líneas: dónde quedó el repo, el KPI, el modo de cada red, los módulos activos y lo que quedó en `pendientes-de-config.md`. Sugiere el siguiente paso: registrar el primer video.
+Resume en palabras simples, en no más de 6 líneas y sin términos técnicos: dónde quedó la marca, cómo se medirá el éxito, cómo se va a publicar, qué módulos pidió y qué quedó pendiente. Sugiere el siguiente paso: registrar el primer video.

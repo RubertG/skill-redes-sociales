@@ -4,6 +4,8 @@
 Solo biblioteca estándar. Las skills llaman a este CLI; nadie más edita
 `videos/` ni `publicaciones/`.
 
+Variable de entorno REDES_HOY (AAAA-MM-DD): fija la fecha de hoy, solo para pruebas y simulaciones.
+
 Formato de ficha: cabecera entre líneas `---` con `clave: valor` (valores
 en JSON, que es YAML válido) y cuerpo libre en markdown debajo.
 """
@@ -16,7 +18,7 @@ import tempfile
 import uuid
 from datetime import date, datetime, timedelta
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 ESTADOS = ["entrada", "propuesto", "aprobado", "programado",
            "publicado", "archivado", "fallido"]
@@ -148,7 +150,7 @@ def cargar_atributos(raiz):
     return lista_
 
 
-def resolver_atributos(raiz, pares):
+def resolver_atributos(raiz, pares, completo=True):
     """Convierte ['clave=valor', ...] en dict validado contra la definición de la marca."""
     definidos = {x["clave"]: x for x in cargar_atributos(raiz)}
     dado = {}
@@ -165,7 +167,7 @@ def resolver_atributos(raiz, pares):
         if ops and v not in ops:
             raise Error(f"{k} debe ser uno de {ops}, recibí {v!r}")
         dado[k] = v
-    faltan = [k for k, x in definidos.items() if x.get("obligatorio") and k not in dado]
+    faltan = [k for k, x in definidos.items() if x.get("obligatorio") and k not in dado] if completo else []
     if faltan:
         raise Error("Faltan atributos obligatorios: " + ", ".join(faltan))
     for k, v in dado.items():
@@ -173,6 +175,16 @@ def resolver_atributos(raiz, pares):
         if aviso:
             print(f"Aviso ({k}={v}): {aviso}", file=sys.stderr)
     return dado
+
+
+def bloqueos(raiz, video):
+    """Atributos del video cuyo valor la marca marcó como bloqueante (`bloquea`)."""
+    out = []
+    for x in cargar_atributos(raiz):
+        v = (video.get("atributos") or {}).get(x["clave"])
+        if v is not None and v in (x.get("bloquea") or []):
+            out.append(f"{x['clave']}={v}")
+    return out
 
 
 # ---------- acceso a fichas ----------
@@ -242,7 +254,7 @@ def cmd_video_nuevo(raiz, a):
         "id": vid, "descripcion": a.descripcion, "idea_central": a.idea_central or "",
         "origen": a.origen or "", "drive_url": a.drive_url or "",
         "ruta_local": a.ruta_local or "", "evento_id": a.evento or "",
-        "atributos": atributos, "aptitud": "pendiente", "aptitud_fecha": "",
+        "atributos": atributos, "aptitud": "pendiente", "aptitud_fecha": "", "aptitud_por": "",
         "creado": hoy().isoformat(),
     }
     escribir_ficha(os.path.join(dir_videos(raiz), vid + ".md"), datos)
@@ -252,13 +264,32 @@ def cmd_video_nuevo(raiz, a):
 def cmd_video_aptitud(raiz, a):
     ruta, datos, cuerpo = cargar_video(raiz, a.video)
     if a.firmar:
-        datos["aptitud"], datos["aptitud_fecha"] = "firmada", hoy().isoformat()
+        if not a.por:
+            raise Error("Indica quién confirma con --por NOMBRE (la persona dueña de la marca, no Claude).")
+        bloq = bloqueos(raiz, datos)
+        if bloq:
+            raise Error("No se puede firmar: " + ", ".join(bloq) + ". Corrige el video o cambia el atributo con video-atributo.")
+        datos["aptitud"], datos["aptitud_fecha"], datos["aptitud_por"] = "firmada", hoy().isoformat(), a.por
     else:
-        datos["aptitud"], datos["aptitud_fecha"] = "pendiente", ""
+        datos["aptitud"], datos["aptitud_fecha"], datos["aptitud_por"] = "pendiente", "", ""
     if a.nota:
         cuerpo = (cuerpo + f"\nAptitud {hoy().isoformat()}: {a.nota}\n").lstrip("\n")
     escribir_ficha(ruta, datos, cuerpo)
     print(f"{datos['id']} aptitud={datos['aptitud']}")
+
+
+def cmd_video_atributo(raiz, a):
+    ruta, datos, cuerpo = cargar_video(raiz, a.video)
+    nuevos = resolver_atributos(raiz, a.attr, completo=False)
+    if not nuevos:
+        raise Error("Indica al menos un --attr CLAVE=VALOR.")
+    datos.setdefault("atributos", {}).update(nuevos)
+    reabre = datos.get("aptitud") == "firmada"
+    if reabre:
+        datos["aptitud"], datos["aptitud_fecha"], datos["aptitud_por"] = "pendiente", "", ""
+        cuerpo = (cuerpo + f"\nAtributos cambiados {hoy().isoformat()}: {', '.join(f'{k}={v}' for k, v in nuevos.items())}. La aptitud vuelve a pendiente.\n").lstrip("\n")
+    escribir_ficha(ruta, datos, cuerpo)
+    print(f"{datos['id']} atributos actualizados" + ("; la aptitud vuelve a pendiente, hay que firmarla de nuevo" if reabre else ""))
 
 
 def cmd_pub_nueva(raiz, a):
@@ -311,15 +342,24 @@ def cmd_pub_editar(raiz, a):
     print(f"{datos['id']} editada: {', '.join(sorted(cambios))}")
 
 
-def comprobar_entrada(raiz, datos, destino):
+def comprobar_entrada(raiz, datos, destino, motivo=""):
     """Reglas de entrada a un estado. Lanza Error si no se cumplen."""
     _, video, _ = cargar_video(raiz, datos["video_id"])
     if destino == "propuesto" and not datos.get("caption"):
         raise Error("Para proponer hace falta un caption.")
     if destino == "propuesto" and datos.get("red") == "youtube" and not datos.get("titulo"):
         raise Error("YouTube exige título: agrégalo con pub-editar --titulo.")
+    if destino in ("aprobado", "programado"):
+        bloq = bloqueos(raiz, video)
+        if bloq:
+            raise Error("El video tiene atributos que bloquean la publicación: " + ", ".join(bloq) + ".")
     if destino == "aprobado" and video.get("aptitud") != "firmada":
-        raise Error("El video no tiene la aptitud firmada. Fírmala con video-aptitud --firmar.")
+        raise Error("El video no tiene la aptitud firmada. Fírmala con video-aptitud --firmar --por NOMBRE.")
+    if destino == "publicado":
+        if not datos.get("fecha_programada"):
+            raise Error("No se puede marcar publicado sin fecha_programada.")
+        if not datos.get("post_id") and not motivo:
+            raise Error("Para marcar publicado hace falta el enlace o id (pub-editar --post-id) o un --motivo que diga quién lo confirmó.")
     if destino == "programado":
         if not datos.get("fecha_programada"):
             raise Error("No se puede programar sin fecha_programada.")
@@ -335,7 +375,7 @@ def cambiar_estado(raiz, ruta, datos, cuerpo, destino, motivo="", verificar=True
         permitidos = ", ".join(sorted(TRANSICIONES[actual])) or "ninguno"
         raise Error(f"No se puede pasar de {actual} a {destino}. Desde {actual}: {permitidos}.")
     if verificar:
-        comprobar_entrada(raiz, datos, destino)
+        comprobar_entrada(raiz, datos, destino, motivo)
     datos["estado"] = destino
     if destino == "aprobado":
         datos["aprobado_en"] = hoy().isoformat()
@@ -443,6 +483,8 @@ def cmd_validar(raiz, a):
         et = id_corto(d)
         if d["estado"] in ("aprobado", "programado", "publicado") and video.get("aptitud") != "firmada":
             problemas.append(f"{et}: {d['estado']} sin aptitud firmada en el video")
+        if d["estado"] in ("aprobado", "programado") and bloqueos(raiz, video):
+            problemas.append(f"{et}: {d['estado']} con atributos bloqueantes ({', '.join(bloqueos(raiz, video))})")
         if d["estado"] in ("programado", "publicado") and not d.get("fecha_programada"):
             problemas.append(f"{et}: {d['estado']} sin fecha_programada")
         if d["estado"] == "programado" and not d.get("programador"):
@@ -456,15 +498,15 @@ def cmd_validar(raiz, a):
             except ValueError:
                 atraso = 0
             if atraso > 0:
-                avisos.append(f"{et}: programada hace {atraso} días y sigue sin publicarse; sincroniza con el programador")
+                avisos.append(f"{et}: programada hace {atraso} días y sigue sin publicarse; confirma si ya salió")
         if d["estado"] in ("propuesto", "aprobado") and d.get("fecha_sugerida"):
             try:
                 if datetime.fromisoformat(d["fecha_sugerida"]).date() < ahora:
                     avisos.append(f"{et}: la fecha sugerida ({d['fecha_sugerida'][:10]}) ya pasó; replanifica")
             except ValueError:
                 pass
-        if d["estado"] == "publicado" and not d.get("post_id") and d.get("programador") in ("zernio", "otro-mcp"):
-            avisos.append(f"{et}: publicado sin post_id")
+        if d["estado"] == "publicado" and not d.get("post_id"):
+            avisos.append(f"{et}: publicado sin enlace o id (quedó confirmado solo con un motivo)")
     if avisos:
         print(f"{len(avisos)} aviso(s):")
         for x in avisos:
@@ -500,8 +542,14 @@ def construir_parser():
     s = sub.add_parser("video-aptitud", help="Firma (o quita) la aptitud de un video")
     s.add_argument("video")
     s.add_argument("--firmar", action="store_true")
+    s.add_argument("--por", help="quién confirma la aptitud (obligatorio al firmar)")
     s.add_argument("--nota")
     s.set_defaults(fn=cmd_video_aptitud)
+
+    s = sub.add_parser("video-atributo", help="Cambia atributos de un video (reabre la aptitud si estaba firmada)")
+    s.add_argument("video")
+    s.add_argument("--attr", action="append", metavar="CLAVE=VALOR", required=True)
+    s.set_defaults(fn=cmd_video_atributo)
 
     s = sub.add_parser("pub-nueva", help="Crea la publicación de un video en una red")
     s.add_argument("video")
