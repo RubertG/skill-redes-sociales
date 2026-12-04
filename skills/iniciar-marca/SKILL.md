@@ -124,9 +124,13 @@ Pregunta aparte: ¿qué nunca se publica? Da sugerencias y un campo de texto lib
 
 ## Ronda 8 · Módulos
 
-Todas las skills ya existen. Pregunta en palabras simples cuáles quiere usar, sin listar nombres técnicos: investigar el nicho y proponer ideas (recomendado para empezar), historias, calendario de fechas importantes (eventos, ensayos, presentaciones, puentes festivos, temporadas), medición de resultados, bandeja de comentarios y mensajes (con respuestas siempre aprobadas por una persona), pauta (campañas) y limpieza periódica. Las que no active se pueden prender luego; anótalo en `CLAUDE.md`. Las skills que acompañan a la marca, según lo elegido, son: `registrar-clip`, `preparar-publicacion`, `programar-y-sincronizar`, `investigar-nicho`, `proponer-ideas`, `historias`, `planificador-semanal`, `registrar-evento`, `registrar-metricas`, `responder-pendientes`, `campana` y `poda`. Menciónalas en `CLAUDE.md` con una línea de para qué sirve cada una.
+Todas las skills ya existen. Pregunta en palabras simples cuáles quiere usar, sin listar nombres técnicos: investigar el nicho y proponer ideas (recomendado para empezar), historias, calendario de fechas importantes (eventos, ensayos, presentaciones, puentes festivos, temporadas), medición de resultados, bandeja de comentarios y mensajes (con respuestas siempre aprobadas por una persona), pauta (campañas) y limpieza periódica. Las que no active se pueden prender luego; anótalo en `CLAUDE.md`. Las skills que acompañan a la marca, según lo elegido, son: `registrar-clip`, `preparar-publicacion`, `programar-y-sincronizar`, `investigar-nicho`, `proponer-ideas`, `historias`, `planificador-semanal`, `registrar-evento`, `registrar-metricas`, `responder-pendientes`, `campana`, `poda`, `identidad-visual`, `sincronizar-identidad` y `crear-pieza`. Menciónalas en `CLAUDE.md` con una línea de para qué sirve cada una.
 
 Si activa pauta, aclara los caminos según las redes que usa: Meta por su MCP oficial, donde Claude analiza y redacta y la persona activa; TikTok por Promote dentro de la app, donde Claude prepara qué impulsar, con cuánto y por qué, y la persona lo lanza desde el teléfono. Ads Manager de TikTok exige mínimos altos (más de 50 dólares diarios por campaña y 20 por grupo de anuncios, según su página oficial) y no suele servir a marcas pequeñas.
+
+## Ronda 8b · Identidad visual y herramientas de diseño
+
+Pregunta en palabras simples: ¿ya tienen logo, colores y letras definidos? ¿Dónde viven (archivos, Canva u otra herramienta)? ¿Quién produce las imágenes hoy (cada integrante por su cuenta, un diseñador, ellos con Canva) y con qué herramientas les gustaría que Claude ayudara (Canva, Higgsfield, otra, o ninguna por ahora)? Guarda en `config/marca.yaml` `herramientas: [canva, higgsfield]` (solo las que usa; vacío si todo es manual). Después captura la identidad con la skill `identidad-visual` (puede quedar para otra sesión si la persona no tiene los archivos a mano; anótalo en `pendientes-de-config.md`) y, cuando exista, sincronízala con `sincronizar-identidad`. Si usan herramientas generativas o piezas con IA, añade en la Ronda 7 un atributo de origen del material (por ejemplo "grabado, editado o generado con IA") con su aviso, para que se tenga en cuenta el etiquetado de las redes.
 
 ## Ronda 9 · Plazos
 
@@ -158,12 +162,12 @@ Crea:
 ```
 <marca>/
   CLAUDE.md             # reglas, defaults, modo de cada red, versión de redes.py, índice
-  config/               # marca.yaml (siempre; redes.py lo usa para ubicar la marca), plazos.yaml, atributos.json
-  marca/                # identidad, kpi, audiencia, voz, pilares, aptitud, nunca-se-publica
+  config/               # marca.yaml (siempre; redes.py lo usa para ubicar la marca), plazos.yaml, atributos.json, visual.json
+  marca/                # identidad, kpi, audiencia, voz, pilares, aptitud, nunca-se-publica, guia-visual
   videos/               # una ficha .md por video (cabecera YAML)
   publicaciones/        # una ficha por video y red
   ideas/  eventos/  historias/  planes/  referencias/  campanas/  seguimiento/
-  assets/               # logos, tipografías, imágenes ligeras
+  assets/               # logos/, referencias/, piezas/ (ligeras); tipografías solo por nombre
   tools/redes.py        # copia de scripts/redes.py de esta skill
   pendientes-de-config.md
   material-bruto/  interacciones/  .env   # solo locales

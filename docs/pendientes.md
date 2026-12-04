@@ -38,3 +38,13 @@
 - [ ] `pub-estado publicado` no compara contra la fecha programada ni guarda la fecha real de publicación
 - [ ] `investigar-nicho`: TikTok e Instagram bloquean la lectura automática (robots) desde herramientas web; falta probarlo con el navegador de la persona
 - [ ] Un video con menores y adultos en el mismo cuadro depende de que el atributo se defina para el peor caso (probar en la entrevista real)
+
+## Identidad visual y herramientas de diseño (nuevo, redes.py 0.4.0)
+- [x] `config/visual.json` + `visual-validar`, `visual-id`, `visual-resumen` con tests
+- [x] Skills `identidad-visual`, `sincronizar-identidad`, `crear-pieza` escritas, sin probar con las herramientas reales
+- [ ] Canva: comprobar que `create-design` con `brand_kit_id` respeta colores, fuente y logo del kit
+- [ ] Canva: comprobar `create-upload-url` para subir logos (el entorno del equipo no tenía salida a internet; si falla, la persona los arrastra)
+- [ ] Canva: sacar los valores de colores y fuentes de un kit (el listado solo da nombre y miniatura)
+- [ ] Higgsfield: costo en créditos y calidad de logos como elementos; ¿vale la pena el perfil de Ads Studio sin sitio web?
+- [ ] Probar con la marca de la otra sesión (identidad hecha en Canva)
+- [ ] Revisión de marca de piezas generadas: solo es fiable si Claude puede ver la imagen

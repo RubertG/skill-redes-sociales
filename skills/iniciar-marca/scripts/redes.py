@@ -20,7 +20,7 @@ import tempfile
 import uuid
 from datetime import date, datetime, timedelta
 
-VERSION = "0.3.0"
+VERSION = "0.4.0"
 
 ESTADOS = ["entrada", "propuesto", "aprobado", "programado",
            "publicado", "archivado", "fallido"]
@@ -834,6 +834,150 @@ def cmd_poda_listar(raiz, a):
         print(f"  {x['archivo']}  {x['dias']} días")
 
 
+
+# ---------- identidad visual ----------
+
+PLATAFORMAS_VISUALES = ["canva", "higgsfield", "otra"]
+HEX = re.compile(r"#[0-9a-fA-F]{6}")
+
+
+def cargar_visual(raiz):
+    """Lee config/visual.json: la identidad visual de la marca, fuente de verdad para
+    cualquier herramienta (manual, Canva, Higgsfield u otra).
+    Formato: {"colores":[{nombre,hex,rol}], "fuentes":[{nombre,uso}], "logos":[{clave,archivo,uso}],
+              "estilo":{"descripcion","evitar":[]}, "plataformas":{"canva":{...},"higgsfield":{...}}}"""
+    ruta = os.path.join(raiz, "config", "visual.json")
+    if not os.path.isfile(ruta):
+        raise Error("No existe config/visual.json: falta capturar la identidad visual (skill identidad-visual).")
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            return json.load(f)
+    except ValueError as e:
+        raise Error(f"config/visual.json no es un JSON válido: {e}")
+
+
+def revisar_visual(raiz, v):
+    problemas, avisos = [], []
+    colores = v.get("colores") or []
+    if not colores:
+        problemas.append("no hay colores definidos")
+    vistos = set()
+    for c in colores:
+        if not HEX.fullmatch(str(c.get("hex", ""))):
+            problemas.append(f"color {c.get('nombre', '?')!r}: hex inválido {c.get('hex')!r} (usa #RRGGBB)")
+        if not c.get("rol"):
+            avisos.append(f"color {c.get('nombre', '?')!r} sin rol (principal, secundario, acento, fondo, texto)")
+        if c.get("hex", "").lower() in vistos:
+            avisos.append(f"color repetido {c.get('hex')}")
+        vistos.add(c.get("hex", "").lower())
+    logos = v.get("logos") or []
+    if not logos:
+        problemas.append("no hay logos definidos")
+    for lg in logos:
+        if not lg.get("clave") or not lg.get("archivo"):
+            problemas.append("un logo necesita clave y archivo")
+            continue
+        if not os.path.isfile(os.path.join(raiz, lg["archivo"])):
+            problemas.append(f"logo {lg['clave']!r}: no existe el archivo {lg['archivo']}")
+        if not lg.get("uso"):
+            avisos.append(f"logo {lg['clave']!r} sin indicar cuándo usarlo (fondo claro u oscuro, tamaño mínimo)")
+    if not v.get("fuentes"):
+        avisos.append("no hay tipografías definidas")
+    if not (v.get("estilo") or {}).get("descripcion"):
+        avisos.append("falta la descripción del estilo de imagen")
+    plat = v.get("plataformas") or {}
+    for nombre in plat:
+        if nombre not in PLATAFORMAS_VISUALES:
+            problemas.append(f"plataforma desconocida {nombre!r} (válidas: {PLATAFORMAS_VISUALES})")
+    return problemas, avisos
+
+
+def estado_plataformas(v):
+    """Qué falta aprovisionar en cada herramienta que la marca usa."""
+    pend = []
+    plat = v.get("plataformas") or {}
+    logos = [lg["clave"] for lg in v.get("logos") or []]
+    if "canva" in plat:
+        c = plat["canva"]
+        if not c.get("brand_kit_id"):
+            pend.append("canva: falta brand_kit_id (el kit de marca se crea a mano en Canva y se registra aquí)")
+        falt = [k for k in logos if k not in (c.get("logos") or {})]
+        if falt:
+            pend.append(f"canva: logos sin subir a la biblioteca: {', '.join(falt)}")
+    if "higgsfield" in plat:
+        h = plat["higgsfield"]
+        el = h.get("elementos") or {}
+        falt = [k for k in logos if k not in el]
+        if falt:
+            pend.append(f"higgsfield: logos sin guardar como elemento: {', '.join(falt)}")
+        if not h.get("estilo_prompt"):
+            pend.append("higgsfield: falta estilo_prompt (frase de estilo que se antepone a cada encargo)")
+    return pend
+
+
+def cmd_visual_validar(raiz, a):
+    v = cargar_visual(raiz)
+    problemas, avisos = revisar_visual(raiz, v)
+    pend = estado_plataformas(v)
+    for x in avisos:
+        print(" ~", x)
+    for x in pend:
+        print(" · pendiente en", x)
+    if problemas:
+        print(f"{len(problemas)} problema(s):")
+        for x in problemas:
+            print(" -", x)
+        sys.exit(1)
+    if not avisos and not pend:
+        print("Identidad visual en orden.")
+
+
+def cmd_visual_id(raiz, a):
+    """Guarda un id de plataforma: visual-id canva brand_kit_id XXXX | visual-id canva logos.principal MAxxx"""
+    ruta = os.path.join(raiz, "config", "visual.json")
+    v = cargar_visual(raiz)
+    if a.plataforma not in PLATAFORMAS_VISUALES:
+        raise Error(f"plataforma debe ser una de {PLATAFORMAS_VISUALES}")
+    partes = a.ruta.split(".")
+    if not all(re.fullmatch(r"[a-z0-9_]+", x) for x in partes) or len(partes) > 2:
+        raise Error("ruta inválida (usa clave o grupo.clave, en minúsculas)")
+    nodo = v.setdefault("plataformas", {}).setdefault(a.plataforma, {})
+    for x in partes[:-1]:
+        nodo = nodo.setdefault(x, {})
+    nodo[partes[-1]] = a.valor
+    escribir_atomico(ruta, json.dumps(v, ensure_ascii=False, indent=2) + "\n")
+    print(f"{a.plataforma}.{a.ruta} guardado")
+
+
+def cmd_visual_resumen(raiz, a):
+    """Bloque de marca listo para pegar en un encargo (a mano, Canva, Higgsfield...)."""
+    v = cargar_visual(raiz)
+    problemas, _ = revisar_visual(raiz, v)
+    if problemas:
+        raise Error("La identidad visual tiene problemas; corre visual-validar. Primero: " + problemas[0])
+    lineas = ["IDENTIDAD VISUAL (obligatoria en toda pieza)"]
+    lineas.append("Colores: " + "; ".join(f"{c['nombre']} {c['hex']} ({c.get('rol', '')})" for c in v["colores"]))
+    if v.get("fuentes"):
+        lineas.append("Tipografías: " + "; ".join(f"{f['nombre']} ({f.get('uso', '')})" for f in v["fuentes"]))
+    lineas.append("Logos: " + "; ".join(f"{lg['clave']} = {lg['archivo']} ({lg.get('uso', '')})" for lg in v["logos"]))
+    est = v.get("estilo") or {}
+    if est.get("descripcion"):
+        lineas.append("Estilo: " + est["descripcion"])
+    if est.get("evitar"):
+        lineas.append("Evitar: " + "; ".join(est["evitar"]))
+    if a.plataforma:
+        if a.plataforma not in PLATAFORMAS_VISUALES:
+            raise Error(f"plataforma debe ser una de {PLATAFORMAS_VISUALES}")
+        datos = (v.get("plataformas") or {}).get(a.plataforma)
+        if not datos:
+            raise Error(f"La marca no tiene {a.plataforma} en config/visual.json.")
+        pend = [x for x in estado_plataformas(v) if x.startswith(a.plataforma + ":")]
+        if pend:
+            raise Error("La marca aún no está aprovisionada en " + a.plataforma + ": " + "; ".join(pend))
+        lineas.append(f"Ids en {a.plataforma}: " + json.dumps(datos, ensure_ascii=False))
+    print("\n".join(lineas))
+
+
 # ---------- CLI ----------
 
 def construir_parser():
@@ -978,6 +1122,20 @@ def construir_parser():
     s = sub.add_parser("poda-listar", help="Candidatos a podar o archivar según los plazos")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_poda_listar)
+
+
+    s = sub.add_parser("visual-validar", help="Revisa config/visual.json y qué falta aprovisionar en cada herramienta")
+    s.set_defaults(fn=cmd_visual_validar)
+
+    s = sub.add_parser("visual-id", help="Guarda un id de plataforma (kit de Canva, elemento de Higgsfield...)")
+    s.add_argument("plataforma", choices=PLATAFORMAS_VISUALES)
+    s.add_argument("ruta", help="clave o grupo.clave, p. ej. brand_kit_id o logos.principal")
+    s.add_argument("valor")
+    s.set_defaults(fn=cmd_visual_id)
+
+    s = sub.add_parser("visual-resumen", help="Bloque de marca para pegar en un encargo; con --plataforma exige que esté aprovisionada")
+    s.add_argument("--plataforma", choices=PLATAFORMAS_VISUALES)
+    s.set_defaults(fn=cmd_visual_resumen)
 
     s = sub.add_parser("validar", help="Revisa todas las fichas")
     s.set_defaults(fn=cmd_validar)

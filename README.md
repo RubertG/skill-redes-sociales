@@ -24,6 +24,7 @@ Primer caso de uso: la banda "tamakun y sus muchachos". Segundo caso (para proba
 | `iniciar-marca` | Borrador listo |
 | `registrar-clip`, `preparar-publicacion`, `programar-y-sincronizar` | Borrador listo, sin probar contra redes reales |
 | investigar-nicho, proponer-ideas, historias | Parte creativa: investigar cuentas del nicho, proponer ideas y planear historias |
+| identidad-visual, sincronizar-identidad, crear-pieza | Identidad visual en el repo, llevada a Canva y Higgsfield, y piezas siempre con marca |
 | planificador-semanal, registrar-evento, registrar-metricas, responder-pendientes, campana, poda | Operación: plan de publicación, eventos, métricas, bandeja, pauta y limpieza |
 
 ## Reglas del repo

@@ -579,6 +579,68 @@ class TestAjustesPrueba2(Base):
         self.assertEqual(len(res["estancadas"]), 1)
 
 
+class TestIdentidadVisual(Base):
+    def visual(self, **cambios):
+        v = {"colores": [{"nombre": "Rojo", "hex": "#C8102E", "rol": "principal"}],
+             "fuentes": [{"nombre": "Bebas Neue", "uso": "títulos"}],
+             "logos": [{"clave": "principal", "archivo": "assets/logos/logo.png", "uso": "fondo oscuro"}],
+             "estilo": {"descripcion": "Fotografía cálida, mucho contraste", "evitar": ["filtros pastel"]},
+             "plataformas": {"canva": {}, "higgsfield": {}}}
+        v.update(cambios)
+        self.escribir("config/visual.json", json.dumps(v))
+        os.makedirs(os.path.join(self.raiz, "assets", "logos"), exist_ok=True)
+        self.escribir("assets/logos/logo.png", "x")
+
+    def test_sin_archivo_pide_capturar(self):
+        code, _, err = self.run_cli("visual-validar")
+        self.assertEqual(code, 2)
+        self.assertIn("identidad-visual", err)
+
+    def test_validar_marca_lo_pendiente_por_plataforma(self):
+        self.visual()
+        code, out, _ = self.run_cli("visual-validar")
+        self.assertEqual(code, 0)
+        self.assertIn("pendiente en canva: falta brand_kit_id", out)
+        self.assertIn("higgsfield: logos sin guardar", out)
+
+    def test_errores_de_color_y_logo(self):
+        self.visual(colores=[{"nombre": "Malo", "hex": "rojo"}])
+        os.remove(os.path.join(self.raiz, "assets", "logos", "logo.png"))
+        code, out, _ = self.run_cli("visual-validar")
+        self.assertEqual(code, 1)
+        self.assertIn("hex inválido", out)
+        self.assertIn("no existe el archivo", out)
+
+    def test_aprovisionar_y_resumen_por_plataforma(self):
+        self.visual()
+        self.run_cli("visual-id", "canva", "brand_kit_id", "BAF123")
+        code, _, err = self.run_cli("visual-resumen", "--plataforma", "canva")
+        self.assertEqual(code, 2)
+        self.assertIn("logos sin subir", err)
+        self.assertEqual(self.run_cli("visual-id", "canva", "logos.principal", "MA999")[0], 0)
+        code, out, _ = self.run_cli("visual-resumen", "--plataforma", "canva")
+        self.assertEqual(code, 0)
+        self.assertIn("#C8102E", out)
+        self.assertIn("BAF123", out)
+        self.assertIn("Evitar: filtros pastel", out)
+
+    def test_resumen_general_no_exige_plataforma(self):
+        self.visual()
+        code, out, _ = self.run_cli("visual-resumen")
+        self.assertEqual(code, 0)
+        self.assertIn("Bebas Neue", out)
+
+    def test_plataforma_no_usada_por_la_marca(self):
+        self.visual(plataformas={"canva": {}})
+        code, _, err = self.run_cli("visual-resumen", "--plataforma", "higgsfield")
+        self.assertEqual(code, 2)
+        self.assertIn("no tiene higgsfield", err)
+
+    def test_plataforma_invalida(self):
+        self.visual()
+        self.assertNotEqual(self.run_cli("visual-id", "photoshop", "x", "y")[0], 0)
+
+
 class TestFicha(Base):
     def test_roundtrip_unicode(self):
         ruta = os.path.join(self.raiz, "x.md")
