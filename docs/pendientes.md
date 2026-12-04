@@ -2,8 +2,8 @@
 
 ## Por construir
 - [x] `redes.py` (única herramienta que escribe fichas), en `skills/iniciar-marca/scripts/`, con tests en `tests/`
-- [x] Skills operativas escritas (0.3.0 de `redes.py`, 61 tests); falta probarlas de punta a punta con una marca real
-- [ ] Rehacer el deck con las decisiones actuales
+- [x] Skills operativas escritas (`redes.py` 0.4.0, 74 tests); falta probarlas de punta a punta con una marca real
+- [x] Deck rehecho como artefacto de Claude con las decisiones actuales (faltan por revisar a la vista algunas diapositivas)
 - [ ] Prueba de reutilización con la marca ficticia de cabañas (atributos propios, sin música)
 - [x] Parámetros de `posts_create` revisados: solo `schedule_minutes` relativo, sin aprobación obligatoria, por defecto programa a 60 minutos
 - [ ] Probar el horizonte máximo de `schedule_minutes` (14 días son unos 20.000 minutos)
@@ -14,7 +14,10 @@
 - [x] Entrevista en lenguaje llano, plazos en una sola pregunta, sin Zernio ni precios si todo es manual
 - [x] Skill `registrar-metricas` (llena `seguimiento/consultas.csv` con `consulta-registrar`)
 - [x] Skills de los módulos escritas (eventos, campana, historias, responder-pendientes, investigar-nicho, poda)
-- [ ] Segunda corrida simulada con otra marca, para confirmar que los arreglos funcionan
+- [x] Segunda corrida simulada con otra marca (Café Gualilo); sus hallazgos están corregidos
+
+- [x] Frontmatter de `campana` e `iniciar-marca` con dos puntos sin comillas (YAML inválido): corregido
+- [ ] Instalar las skills en el PC (`tools/instalar-skills.ps1`) y confirmar que aparecen las 16 en una sesión nueva
 
 ## Por verificar
 - [ ] Seguridad de tokens de Zernio

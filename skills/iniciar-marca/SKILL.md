@@ -1,6 +1,6 @@
 ---
 name: iniciar-marca
-description: Crea desde cero el repo de gestión de redes de una marca: entrevista por rondas (identidad, KPI, voz, redes, riesgos, plazos), estructura de carpetas y CLAUDE.md. Usar al dar de alta una marca nueva.
+description: "Crea desde cero el repo de gestión de redes de una marca: entrevista por rondas (identidad, KPI, voz, redes, riesgos, plazos), estructura de carpetas y CLAUDE.md. Usar al dar de alta una marca nueva."
 ---
 
 # iniciar-marca

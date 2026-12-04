@@ -1,6 +1,6 @@
 ---
 name: campana
-description: Prepara una campaña de promoción pagada para una publicación que ya funcionó: objetivo, público, presupuesto sugerido y pasos. La persona la activa y paga. Usar cuando quiera impulsar algo.
+description: "Prepara una campaña de promoción pagada para una publicación que ya funcionó: objetivo, público, presupuesto sugerido y pasos. La persona la activa y paga. Usar cuando quiera impulsar algo."
 ---
 
 # campana

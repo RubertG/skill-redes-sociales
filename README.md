@@ -13,9 +13,18 @@ Primer caso de uso: la banda "tamakun y sus muchachos". Segundo caso (para proba
 | `skills/` | Una carpeta por skill, cada una con su `SKILL.md` |
 | `docs/diseno.md` | Decisiones de diseño, modelo de datos, estados y modos de publicación |
 | `docs/pendientes.md` | Lo que falta construir y verificar |
-| `deck/` | Presentación explicativa (por rehacer) |
+| `tools/instalar-skills.ps1` | Instala las skills en Claude Code (Windows): crea enlaces en `%USERPROFILE%\.claude\skills` |
+| `deck/` | Reservada; la presentación explicativa vive como artefacto de Claude, no en el repo |
 | `skills/iniciar-marca/scripts/redes.py` | CLI sin dependencias que escribe las fichas y aplica las reglas de estado. `iniciar-marca` lo copia a cada marca |
 | `tests/` | Pruebas: `python3 -m unittest discover -s tests` |
+
+## Instalación (Windows)
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\instalar-skills.ps1
+```
+
+Crea un enlace por skill en `%USERPROFILE%\.claude\skills`, sin pisar lo que ya exista. Se puede repetir sin problema. Después hay que cerrar Claude Code y abrir una sesión nueva; al escribir `/` deben aparecer las 16 skills. Como son enlaces, un `git pull` actualiza las skills sin reinstalar.
 
 ## Skills
 
