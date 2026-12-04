@@ -7,7 +7,7 @@ description: Produce una pieza visual (imagen, carrusel, historia, portada, pres
 
 Hace o recibe piezas visuales respetando siempre la identidad de la marca. Toda pieza termina como un registro normal que pasa por la aprobación de la persona.
 
-Se llama desde la raíz de la marca. Requiere `config/visual.json` (skill `identidad-visual`) y, para Canva o Higgsfield, la marca sincronizada (`sincronizar-identidad`).
+Se llama desde la raíz de la marca. Requiere `config/visual.json` (skill `identidad-visual`). Canva y Higgsfield son opcionales: si la marca las usa, deben estar sincronizadas (`sincronizar-identidad`); si no, la ruta es manual.
 
 ## Reglas
 

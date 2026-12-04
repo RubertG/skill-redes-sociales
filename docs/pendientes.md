@@ -42,9 +42,5 @@
 ## Identidad visual y herramientas de diseño (nuevo, redes.py 0.4.0)
 - [x] `config/visual.json` + `visual-validar`, `visual-id`, `visual-resumen` con tests
 - [x] Skills `identidad-visual`, `sincronizar-identidad`, `crear-pieza` escritas, sin probar con las herramientas reales
-- [ ] Canva: comprobar que `create-design` con `brand_kit_id` respeta colores, fuente y logo del kit
-- [ ] Canva: comprobar `create-upload-url` para subir logos (el entorno del equipo no tenía salida a internet; si falla, la persona los arrastra)
-- [ ] Canva: sacar los valores de colores y fuentes de un kit (el listado solo da nombre y miniatura)
-- [ ] Higgsfield: costo en créditos y calidad de logos como elementos; ¿vale la pena el perfil de Ads Studio sin sitio web?
-- [ ] Probar con la marca de la otra sesión (identidad hecha en Canva)
+- Las pruebas con Canva y Higgsfield (kit de marca, subida de logos, costos en créditos, marca de otra sesión) se definen con cada persona en el chat y dependen de su plugin y de su plan; no son parte del kit. La sincronización con estas herramientas es opcional.
 - [ ] Revisión de marca de piezas generadas: solo es fiable si Claude puede ver la imagen

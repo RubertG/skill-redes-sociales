@@ -5,7 +5,7 @@ description: Lleva la identidad visual del proyecto a cada herramienta de diseñ
 
 # sincronizar-identidad
 
-Deja la marca **presente en cada plataforma**. Fuente de verdad: `config/visual.json`. Lo que se logra por herramienta depende de lo que su conexión permite; este skill hace lo posible y dice con claridad qué debe hacer la persona.
+**Es opcional.** Solo aplica a las herramientas de diseño que la marca decidió usar (`herramientas` en `config/marca.yaml`); sin herramientas conectadas, la identidad se entrega por `marca/guia-visual.md` y `assets/`, y todo sigue funcionando. Cuando la marca sí usa una herramienta, esta skill deja la marca **presente en esa plataforma**. Fuente de verdad: `config/visual.json`. Lo que se logra por herramienta depende de lo que su conexión permite; este skill hace lo posible y dice con claridad qué debe hacer la persona.
 
 Se llama desde la raíz de la marca. Estado actual: `python tools/redes.py visual-validar` (lista lo pendiente por plataforma).
 
@@ -53,6 +53,6 @@ Los modelos generativos no garantizan colores exactos ni logos legibles. Por eso
 3. Prueba con una pieza pequeña por plataforma y compara con `visual.json`.
 4. Vuelve a correr `visual-validar`: no debe quedar nada pendiente en las plataformas que la marca usa. Resume qué quedó listo, qué hizo la persona y qué falta.
 
-## Precondición del resto del sistema
+## Relación con el resto del sistema
 
-`crear-pieza` solo trabaja en una plataforma que haya pasado por aquí (`visual-resumen --plataforma X` falla si no está aprovisionada). Así no sale ninguna pieza sin marca.
+Si la marca usa una plataforma, `crear-pieza` solo trabaja en ella una vez sincronizada (`visual-resumen --plataforma X` falla si no está aprovisionada), para que no salgan piezas sin marca. Si la persona prefiere no sincronizar, esa plataforma simplemente no se usa desde Claude y se trabaja en modo manual.
