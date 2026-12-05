@@ -2,6 +2,13 @@
 .env
 .env.*
 *.pem
+*.key
+*.p12
+*.pfx
+credentials*.json
+*secret*
+*token*
+.mcp.json
 
 # Videos y material pesado (van a Drive, no a Git)
 *.mp4
@@ -22,3 +29,8 @@ __pycache__/
 
 # Registro generado por otras herramientas
 .atl/
+
+# Carpetas de marcas de prueba (los datos de una marca van en su propio repo)
+marcas/
+prueba-*/
+redes-*/

@@ -4,7 +4,7 @@ Plugin de Claude Code (`redes-sociales`, marketplace `rubertg-redes`) con 16 ski
 
 Primer caso de uso: la banda "tamakun y sus muchachos". Segundo caso (para probar reutilización): una agencia de alquiler de cabañas.
 
-> Estado: en desarrollo. Repositorio privado.
+> Estado: en desarrollo. Repositorio público con licencia MIT.
 
 ## Contenido
 
@@ -19,10 +19,11 @@ Primer caso de uso: la banda "tamakun y sus muchachos". Segundo caso (para proba
 | `deck/` | Reservada; la presentación explicativa vive como artefacto de Claude, no en el repo |
 | `skills/iniciar-marca/scripts/redes.py` | CLI sin dependencias que escribe las fichas y aplica las reglas de estado. `iniciar-marca` lo copia a cada marca |
 | `tests/` | Pruebas: `python3 -m unittest discover -s tests` |
+| `LICENSE`, `DISCLAIMER.md`, `SECURITY.md` | Licencia MIT, avisos legales y cómo reportar problemas de seguridad |
 
 ## Instalación
 
-Dentro de Claude Code (requiere acceso al repo privado, git y Python 3):
+Dentro de Claude Code (requiere git y Python 3):
 
 ```
 /plugin marketplace add RubertG/skill-redes-sociales
@@ -54,3 +55,10 @@ Crea enlaces en `%USERPROFILE%\.claude\skills` hacia este repo, así los cambios
 - Las skills no contienen datos de ninguna marca. Todo lo propio de una marca sale de la entrevista de `iniciar-marca` y vive en el repo de esa marca.
 - Un repo por marca, para que los datos no se mezclen.
 - Los videos no se versionan. Van a Drive.
+- Nunca subas tokens, contraseñas ni datos personales de seguidores a este repo: es público.
+
+## Licencia y avisos
+
+- Licencia: [MIT](LICENSE). Puedes usar, copiar, modificar y distribuir el contenido libremente, conservando el aviso de copyright.
+- Avisos legales y de responsabilidad: [DISCLAIMER.md](DISCLAIMER.md). El proyecto no está afiliado a Anthropic ni a las plataformas o herramientas que menciona.
+- Seguridad: [SECURITY.md](SECURITY.md).

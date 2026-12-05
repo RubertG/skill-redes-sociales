@@ -6,10 +6,7 @@ Este repo es a la vez un **marketplace** (`rubertg-redes`) y un **plugin** de Cl
 
 - Claude Code actualizado.
 - git y Python 3 en el equipo (las skills corren `python tools/redes.py` en la carpeta de cada marca).
-- Acceso al repo privado `RubertG/skill-redes-sociales`: RubertG te agrega como colaborador en GitHub.
-- Credenciales de git guardadas, porque Claude Code clona sin preguntar contraseña:
-  - **Con llave SSH en GitHub:** no hace falta nada más.
-  - **Sin llave SSH:** inicia sesión una vez con `gh auth login` y `gh auth setup-git` (o con Git Credential Manager), y define la variable `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` antes de abrir Claude Code. En PowerShell, para que quede fija: `setx CLAUDE_CODE_PLUGIN_PREFER_HTTPS 1` (luego abre una terminal nueva).
+- Acceso a internet para clonar el repo público `RubertG/skill-redes-sociales` (no hace falta cuenta ni credenciales de GitHub).
 
 ## Instalar
 

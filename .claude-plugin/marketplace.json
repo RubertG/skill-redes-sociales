@@ -3,7 +3,7 @@
   "description": "Plugin de RubertG para gestionar las redes sociales de una marca con Claude Code",
   "owner": {
     "name": "RubertG",
-    "email": "rubertgonzalez5@gmail.com"
+    "url": "https://github.com/RubertG"
   },
   "plugins": [
     {

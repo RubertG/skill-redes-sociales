@@ -21,7 +21,8 @@
 ## Distribución como plugin
 - [x] `.claude-plugin/plugin.json` y `marketplace.json` (plugin `redes-sociales`, marketplace `rubertg-redes`, versión 0.4.0); `iniciar-marca` copia `redes.py` desde `${CLAUDE_SKILL_DIR}`
 - [ ] Correr `claude plugin validate .` en el PC (no se pudo en el entorno de Claude)
-- [ ] Push y prueba de instalación real con `/plugin marketplace add RubertG/skill-redes-sociales` (por RubertG y por una persona colaboradora)
+- [x] Repo público con licencia MIT, DISCLAIMER.md y SECURITY.md
+- [ ] Prueba de instalación real con `/plugin marketplace add RubertG/skill-redes-sociales` (por RubertG y por una persona sin acceso previo al repo)
 - [ ] Confirmar que `${CLAUDE_SKILL_DIR}` se sustituye también con los enlaces de desarrollo
 
 ## Por verificar
