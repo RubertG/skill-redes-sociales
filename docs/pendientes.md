@@ -4,7 +4,6 @@
 - [x] `redes.py` (única herramienta que escribe fichas), en `skills/iniciar-marca/scripts/`, con tests en `tests/`
 - [x] Skills operativas escritas (`redes.py` 0.4.0, 74 tests); falta probarlas de punta a punta con una marca real
 - [x] Deck rehecho como artefacto de Claude con las decisiones actuales (faltan por revisar a la vista algunas diapositivas)
-- [ ] Prueba de reutilización con la marca ficticia de cabañas (atributos propios, sin música)
 - [x] Parámetros de `posts_create` revisados: solo `schedule_minutes` relativo, sin aprobación obligatoria, por defecto programa a 60 minutos
 - [ ] Probar el horizonte máximo de `schedule_minutes` (14 días son unos 20.000 minutos)
 - [ ] Revisar si `posts_update` o `posts_cross_post` aceptan una fecha absoluta
@@ -17,7 +16,13 @@
 - [x] Segunda corrida simulada con otra marca (Café Gualilo); sus hallazgos están corregidos
 
 - [x] Frontmatter de `campana` e `iniciar-marca` con dos puntos sin comillas (YAML inválido): corregido
-- [ ] Instalar las skills en el PC (`tools/instalar-skills.ps1`) y confirmar que aparecen las 16 en una sesión nueva
+- [x] Skills instaladas en el PC de RubertG con enlaces; aparecen las 16
+
+## Distribución como plugin
+- [x] `.claude-plugin/plugin.json` y `marketplace.json` (plugin `redes-sociales`, marketplace `rubertg-redes`, versión 0.4.0); `iniciar-marca` copia `redes.py` desde `${CLAUDE_SKILL_DIR}`
+- [ ] Correr `claude plugin validate .` en el PC (no se pudo en el entorno de Claude)
+- [ ] Push y prueba de instalación real con `/plugin marketplace add RubertG/skill-redes-sociales` (por RubertG y por una persona colaboradora)
+- [ ] Confirmar que `${CLAUDE_SKILL_DIR}` se sustituye también con los enlaces de desarrollo
 
 ## Por verificar
 - [ ] Seguridad de tokens de Zernio

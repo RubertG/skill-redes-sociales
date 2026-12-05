@@ -174,7 +174,9 @@ Crea:
   .gitignore            # excluye formatos de video, material-bruto, interacciones, .env
 ```
 
-Herramienta de fichas: copia `scripts/redes.py` (está junto a este SKILL.md) a `<marca>/tools/redes.py`. Así el repo de la marca funciona solo y se puede compartir. Después haz una prueba de humo desde la raíz de la marca: `python tools/redes.py --version`, `python tools/redes.py validar` (debe decir "Todo en orden.") y `python tools/redes.py video-listar` (debe decir "(sin videos)"). Anota la versión en `CLAUDE.md`. Esa copia es la única que escribe `videos/` y `publicaciones/`: las demás skills la llaman con `python tools/redes.py ...` desde la raíz de la marca. No inventes otro escritor. Si Python no está disponible, dilo y deja anotado en `pendientes-de-config.md`.
+Herramienta de fichas: copia `${CLAUDE_SKILL_DIR}/scripts/redes.py` (la carpeta de esta skill; funciona igual instalada como plugin o como skill personal) a `<marca>/tools/redes.py`. Así el repo de la marca funciona solo y se puede compartir. Después haz una prueba de humo desde la raíz de la marca: `python tools/redes.py --version`, `python tools/redes.py validar` (debe decir "Todo en orden.") y `python tools/redes.py video-listar` (debe decir "(sin videos)"). Anota la versión en `CLAUDE.md`. Esa copia es la única que escribe `videos/` y `publicaciones/`: las demás skills la llaman con `python tools/redes.py ...` desde la raíz de la marca. No inventes otro escritor. Si Python no está disponible, dilo y deja anotado en `pendientes-de-config.md`.
+
+Actualizar la copia: si la marca ya existe y `python tools/redes.py --version` es menor que `python "${CLAUDE_SKILL_DIR}/scripts/redes.py" --version`, avisa a la persona y, si acepta, copia la versión nueva encima, corre `python tools/redes.py validar` y actualiza la versión anotada en `CLAUDE.md`.
 
 Reglas del repo: Git guarda archivos ligeros y fichas. Videos finales, fotos pesadas y archivo por año van a Drive. Si Drive no está conectado o el archivo es muy grande, la ficha guarda la ruta local y el ID de Drive se resuelve después.
 

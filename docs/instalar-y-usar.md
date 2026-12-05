@@ -1,0 +1,88 @@
+# Instalar y usar el plugin `redes-sociales`
+
+Este repo es a la vez un **marketplace** (`rubertg-redes`) y un **plugin** de Claude Code (`redes-sociales`) con 16 skills. Solo funciona en Claude Code.
+
+## Requisitos
+
+- Claude Code actualizado.
+- git y Python 3 en el equipo (las skills corren `python tools/redes.py` en la carpeta de cada marca).
+- Acceso al repo privado `RubertG/skill-redes-sociales`: RubertG te agrega como colaborador en GitHub.
+- Credenciales de git guardadas, porque Claude Code clona sin preguntar contraseña:
+  - **Con llave SSH en GitHub:** no hace falta nada más.
+  - **Sin llave SSH:** inicia sesión una vez con `gh auth login` y `gh auth setup-git` (o con Git Credential Manager), y define la variable `CLAUDE_CODE_PLUGIN_PREFER_HTTPS=1` antes de abrir Claude Code. En PowerShell, para que quede fija: `setx CLAUDE_CODE_PLUGIN_PREFER_HTTPS 1` (luego abre una terminal nueva).
+
+## Instalar
+
+Dentro de una sesión de Claude Code:
+
+```
+/plugin marketplace add RubertG/skill-redes-sociales
+/plugin install redes-sociales@rubertg-redes
+```
+
+O desde la terminal:
+
+```
+claude plugin marketplace add RubertG/skill-redes-sociales
+claude plugin install redes-sociales@rubertg-redes
+```
+
+Abre una sesión nueva (o corre `/reload-plugins`). Al escribir `/redes-sociales:` deben aparecer las 16 skills.
+
+## Cómo se invocan
+
+Las skills de un plugin llevan el prefijo del plugin: `/redes-sociales:iniciar-marca`, `/redes-sociales:registrar-clip`, etc. No hace falta escribir el comando: si le pides a Claude "registremos este clip", carga la skill solo.
+
+## Actualizar
+
+Cuando RubertG publique una versión nueva:
+
+```
+/plugin marketplace update rubertg-redes
+```
+
+O activa la actualización automática en `/plugin` → **Marketplaces** → `rubertg-redes`.
+
+Si la versión nueva trae un `redes.py` más reciente, pídele a Claude en la carpeta de tu marca: "actualiza redes.py de esta marca". La skill `iniciar-marca` compara versiones y copia la nueva si aceptas.
+
+## Desinstalar
+
+```
+/plugin uninstall redes-sociales@rubertg-redes
+/plugin marketplace remove rubertg-redes
+```
+
+Quitar el marketplace también desinstala sus plugins. Las carpetas de tus marcas no se tocan.
+
+## Paso a paso: iniciar una marca nueva
+
+1. **Crea la carpeta de la marca**, fuera de este repo. Por ejemplo `proyectos\redes-mimarca`, con su propio `git init` y, si quieres respaldo, su propio repo privado. Cada marca vive en su carpeta y su repo; nunca se mezclan.
+2. **Abre Claude Code en esa carpeta** y di "iniciemos la marca" o corre `/redes-sociales:iniciar-marca`. Es una entrevista por rondas: datos y contacto, redes y modo de publicación de cada cuenta (`zernio`, `chrome` o `manual`), público y voz, lo que nunca se publica, atributos que avisan o bloquean, plazos y topes, e identidad visual. Al final crea `CLAUDE.md`, `config/`, `marca/`, las carpetas de trabajo y `tools/redes.py`.
+3. **Conecta la publicación** solo para las cuentas en modo `zernio`. Desde la carpeta de la marca:
+   ```
+   claude mcp add --transport http zernio-mimarca https://mcp.zernio.com/mcp
+   ```
+   Un MCP de Zernio por marca. Las cuentas en modo `chrome` o `manual` no necesitan nada.
+4. **Identidad visual:** pon los logos en `assets/logos/` y corre `/redes-sociales:identidad-visual`. Queda en `config/visual.json` y `marca/guia-visual.md`. Llevarla a Canva o Higgsfield (`/redes-sociales:sincronizar-identidad`) es opcional.
+5. **Primer ciclo de contenido:**
+   - `/redes-sociales:investigar-nicho`: referencias del nicho con puntaje.
+   - `/redes-sociales:proponer-ideas`: propuestas ordenadas por respaldo; tú eliges el gancho.
+   - `/redes-sociales:registrar-clip`: ficha del video y firma de aptitud.
+   - `/redes-sociales:preparar-publicacion`: texto por red; tú apruebas.
+   - `/redes-sociales:programar-y-sincronizar`: programa lo aprobado.
+6. **Medir** entre 3 y 7 días después: `/redes-sociales:registrar-metricas`.
+7. **Guardar:** commit en el repo de la marca. Los push los decides tú.
+
+Para el día a día: `planificador-semanal`, `registrar-evento`, `historias`, `responder-pendientes`, `campana`, `crear-pieza` y `poda`.
+
+Regla fija: Claude propone y redacta; la persona aprueba, publica y gasta.
+
+## Para el mantenedor
+
+**Publicar una versión:**
+1. Sube `version` en `.claude-plugin/plugin.json` (si cambió `redes.py`, que coincida con su `VERSION`). Sin subir la versión, los usuarios no reciben los cambios.
+2. Corre los tests: `python3 -W error -m unittest discover -s tests`.
+3. Si tienes Claude Code en la terminal: `claude plugin validate .`
+4. Commit y `git push`. Opcional: un tag `redes-sociales--v0.4.0`.
+
+**Desarrollo local:** los enlaces de `tools/instalar-skills.ps1` siguen funcionando y muestran tus cambios al instante, sin prefijo (`/iniciar-marca`). Si además instalas el plugin, verás cada skill dos veces (con y sin prefijo). Elige uno: para desarrollar, quita el plugin o borra los enlaces de `%USERPROFILE%\.claude\skills` que apuntan a este repo; para probar lo que reciben los demás, quita los enlaces e instala el plugin. Otra opción es probar el plugin sin instalarlo: `claude --plugin-dir C:\Users\EQUIPO\Documents\proyectos\skill-redes-sociales`.

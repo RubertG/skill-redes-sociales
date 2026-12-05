@@ -1,0 +1,15 @@
+{
+  "name": "rubertg-redes",
+  "description": "Plugin de RubertG para gestionar las redes sociales de una marca con Claude Code",
+  "owner": {
+    "name": "RubertG",
+    "email": "rubertgonzalez5@gmail.com"
+  },
+  "plugins": [
+    {
+      "name": "redes-sociales",
+      "source": "./",
+      "description": "16 skills: iniciar una marca, registrar clips, preparar y programar publicaciones, ideas, historias, métricas, bandeja, campañas e identidad visual"
+    }
+  ]
+}

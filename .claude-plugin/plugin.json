@@ -1,0 +1,13 @@
+{
+  "name": "redes-sociales",
+  "displayName": "Redes sociales",
+  "version": "0.4.0",
+  "description": "Gestión de redes sociales de una marca (Instagram, TikTok, Facebook, YouTube): Claude propone y redacta; la persona aprueba, publica y gasta.",
+  "author": {
+    "name": "RubertG",
+    "email": "rubertgonzalez5@gmail.com",
+    "url": "https://github.com/RubertG"
+  },
+  "repository": "https://github.com/RubertG/skill-redes-sociales",
+  "keywords": ["redes-sociales", "instagram", "tiktok", "facebook", "youtube", "contenido"]
+}
