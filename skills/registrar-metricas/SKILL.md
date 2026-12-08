@@ -13,6 +13,7 @@ Se llama desde la raíz de la marca.
 
 1. Lista lo publicado sin medir o con métricas viejas: `python tools/redes.py listar --estado publicado --json`. Mide cada publicación tras 3 a 7 días, no antes, porque el primer día no dice nada.
 2. Consigue las cifras:
+   - Lectura `composio` en esa red (campo `lectura` de `config/marca.yaml`): usa solo herramientas de lectura del MCP de Composio de la marca (`mcp_lectura`), según `references/composio.md`. En Instagram: `GET_IG_USER_MEDIA` para ubicar la publicación y su post_id, `GET_IG_MEDIA_INSIGHTS` para sus cifras, `GET_USER_INSIGHTS` para la cuenta y `GET_IG_USER_STORIES` para historias activas (solo duran 24 h). En Facebook y YouTube (incluye Shorts), las equivalentes de lectura que encuentres al buscar. **Muestra a la persona lo leído (publicación, cifras) antes de guardarlo.** Si falta el post_id en la ficha y la persona lo confirma, regístralo con `pub-editar`.
    - Modo zernio: las herramientas de analítica del MCP de la marca (descúbrelas con `search_tools`).
    - Otros modos: la persona las pega o muestra una captura, o se leen en el navegador desde la cuenta de la marca (solo lectura, nunca iniciar sesión por ella).
    Si no se puede ver una cifra, deja "sin dato".
@@ -34,4 +35,5 @@ Se llama desde la raíz de la marca.
 ## Reglas
 
 - Cifras solo de fuente verificable. No estimes ni redondees a favor.
+- Con Composio, nada que escriba (publicar, comentar, borrar, DM, marcar como leído…) sin aprobación explícita de esa acción concreta. Ver `references/composio.md`.
 - Una publicación pagada o impulsada se marca (`--set impulsada=si`) y no cuenta para el historial orgánico.

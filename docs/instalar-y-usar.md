@@ -60,6 +60,11 @@ Quitar el marketplace también desinstala sus plugins. Las carpetas de tus marca
    claude mcp add --transport http zernio-mimarca https://mcp.zernio.com/mcp
    ```
    Un MCP de Zernio por marca. Las cuentas en modo `chrome` o `manual` no necesitan nada.
+   **Opcional: lectura automática con Composio.** Si quieres que Claude lea solo cifras, comentarios y mensajes de Instagram, Facebook (páginas) o YouTube (incluye Shorts), la entrevista lo pregunta en la Ronda 8c. Pasos: cuenta gratis en composio.dev (plan Hobby), conectar cada red en dashboard.composio.dev y registrar el MCP desde la carpeta de la marca:
+   ```
+   claude mcp add --transport http composio-mimarca https://connect.composio.dev/mcp --header "x-consumer-api-key: <clave-del-panel>"
+   ```
+   Si el panel da otro comando para Claude Code, usa el del panel. La clave nunca va al repo (no uses `--scope project`). Composio solo lee: publicar sigue por Zernio, `chrome` o `manual`, y nada que escriba se usa sin tu aprobación concreta. TikTok no va por Composio. Detalle en `skills/registrar-metricas/references/composio.md`.
 4. **Identidad visual:** pon los logos en `assets/logos/` y corre `/redes-sociales:identidad-visual`. Queda en `config/visual.json` y `marca/guia-visual.md`. Llevarla a Canva o Higgsfield (`/redes-sociales:sincronizar-identidad`) es opcional.
 5. **Primer ciclo de contenido:**
    - `/redes-sociales:investigar-nicho`: referencias del nicho con puntaje.

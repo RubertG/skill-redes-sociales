@@ -50,6 +50,8 @@ Crea enlaces en `%USERPROFILE%\.claude\skills` hacia este repo, así los cambios
 | identidad-visual, sincronizar-identidad, crear-pieza | Identidad visual en el repo, llevada a Canva y Higgsfield, y piezas siempre con marca |
 | planificador-semanal, registrar-evento, registrar-metricas, responder-pendientes, campana, poda | Operación: plan de publicación, eventos, métricas, bandeja, pauta y limpieza |
 
+Lectura opcional con **Composio** (Instagram, Facebook páginas, YouTube con Shorts): `registrar-metricas` y `responder-pendientes` leen cifras, comentarios y mensajes sin copiarlos a mano. Solo lectura; publicar sigue por el modo de cada cuenta. Ver `skills/registrar-metricas/references/composio.md`.
+
 ## Reglas del repo
 
 - Las skills no contienen datos de ninguna marca. Todo lo propio de una marca sale de la entrevista de `iniciar-marca` y vive en el repo de esa marca.

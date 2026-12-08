@@ -53,3 +53,10 @@
 - [x] Skills `identidad-visual`, `sincronizar-identidad`, `crear-pieza` escritas, sin probar con las herramientas reales
 - Las pruebas con Canva y Higgsfield (kit de marca, subida de logos, costos en créditos, marca de otra sesión) se definen con cada persona en el chat y dependen de su plugin y de su plan; no son parte del kit. La sincronización con estas herramientas es opcional.
 - [ ] Revisión de marca de piezas generadas: solo es fiable si Claude puede ver la imagen
+
+## Lectura con Composio (opcional, plugin 0.4.1)
+- [x] Ronda 8c en `iniciar-marca`, campo `lectura` y `mcp_lectura` en `marca.yaml`, lectura en `registrar-metricas` y `responder-pendientes`, regla de solo lectura en `references/composio.md`
+- [ ] Verificar en real: comando del MCP para Claude Code (URL `https://connect.composio.dev/mcp` con cabecera `x-consumer-api-key`, o el que muestre el panel)
+- [ ] Verificar en real: cuenta de Instagram empresa o creador conectada, métricas de reels completas (vistas, alcance, guardados, compartidos)
+- [ ] Verificar en real: YouTube con Shorts y Facebook página
+- [ ] `redes.py` no lee `marca.yaml`: el valor de `lectura` (manual|composio; TikTok siempre manual) lo validan las skills, no el script
