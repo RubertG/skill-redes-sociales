@@ -7,6 +7,8 @@ description: Anota un evento, ensayo, lanzamiento o fecha importante de la marca
 
 Guarda eventos para que `planificador-semanal`, `historias` y `proponer-ideas` los tengan en cuenta.
 
+En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
+
 ## Pasos
 
 1. Recoge lo mínimo: nombre, fecha (con hora si la hay), lugar y para qué sirve el contenido (anunciar, cubrir, recordar). Si falta la fecha, pregúntala; las demás cosas son opcionales.

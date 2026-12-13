@@ -7,6 +7,8 @@ description: Revisa y limpia lo viejo (ideas sin uso, publicaciones antiguas, in
 
 Mantiene el proyecto liviano. No borra nada sin permiso.
 
+En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
+
 ## Pasos
 
 1. Lista los candidatos: `python tools/redes.py poda-listar`. Muestra ideas viejas sin usar (nuevas, elegidas o descartadas), publicaciones ya publicadas hace mucho, publicaciones atascadas sin cambios en entrada, propuesto o aprobado, e interacciones locales viejas, según los plazos de `config/plazos.yaml`.

@@ -9,6 +9,8 @@ Reúne todo en un plan que la persona pueda aprobar de una vez. No publica ni pr
 
 Se llama desde la raíz de la marca. Lee `config/plazos.yaml` (`dia_planificacion`, `horizonte_dias`, `minimo_publicaciones_semana`) y `config/marca.yaml` (redes y modo de cada una).
 
+En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
+
 ## Pasos
 
 1. Estado actual:
@@ -21,7 +23,7 @@ Se llama desde la raíz de la marca. Lee `config/plazos.yaml` (`dia_planificacio
    - `python tools/redes.py consulta-resumen --semanas 4` (si hay consultas registradas)
 2. Calcula el hueco: publicaciones ya programadas por semana frente al mínimo. Regla de conteo: cada publicación en cada red cuenta 1 (un video en 3 redes son 3), y las historias no cuentan para el mínimo. Marca los días sin nada.
 3. Propón el plan, un día por línea: qué se publica, en qué red y formato, a qué hora y de dónde sale el material (video existente, idea por grabar, evento). Prioriza: primero lo ya aprobado, luego lo propuesto, luego material sin usar, luego ideas elegidas. Ten en cuenta los eventos (antes, durante y después) y la hora que mejor ha rendido, si hay métricas. Las historias las trabaja el skill `historias`.
-4. Señala lo que falta: "para cumplir el mínimo faltan 2 videos; hay 1 idea elegida sin grabar. Conviene grabar X este fin de semana". Si faltan ideas, sugiere `proponer-ideas`; si pasó más de un mes sin investigar, `investigar-nicho`.
+4. Señala lo que falta: "para cumplir el mínimo faltan 2 videos; hay 1 idea elegida sin grabar. Conviene grabar X este fin de semana". Si faltan ideas, sugiere `proponer-ideas`; si pasó más de un mes sin investigar, `investigar-nicho` (deja semillas) y después `proponer-ideas` (las convierte en ideas).
 5. Si algo del plan necesita crear publicaciones, hazlo con `registrar-clip` y `preparar-publicacion`; para lo que ya está aprobado, `programar-y-sincronizar`. Todo con la confirmación de la persona.
 6. Guarda el plan en `planes/AAAA-MM-DD.md` (markdown libre) y resume en pocas líneas.
 

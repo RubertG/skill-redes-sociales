@@ -7,6 +7,8 @@ description: Redacta caption, hashtags y fecha sugerida por red para un video ya
 
 Convierte un video registrado en publicaciones listas para aprobar, una por red. No programa: eso es `programar-y-sincronizar`.
 
+En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
+
 ## Pasos
 
 1. Identifica el video (`python tools/redes.py video-listar --sin-publicar` si la persona no dice cuál).

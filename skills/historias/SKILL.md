@@ -9,6 +9,8 @@ Arma el plan de historias de Instagram y Facebook (TikTok no tiene historias). L
 
 Se llama desde la raíz de la marca. Lee `config/marca.yaml`: si la marca no usa Instagram ni Facebook, dilo y detente.
 
+En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
+
 ## Pasos
 
 1. Lee `marca/voz.md`, `pilares.md`, `nunca-se-publica.md` y `config/atributos.json`.

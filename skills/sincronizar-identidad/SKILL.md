@@ -9,6 +9,8 @@ description: Lleva la identidad visual del proyecto a cada herramienta de diseñ
 
 Se llama desde la raíz de la marca. Estado actual: `python tools/redes.py visual-validar` (lista lo pendiente por plataforma).
 
+En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
+
 ## Reglas
 
 - No gastes créditos ni dinero sin que la persona lo confirme. Cotiza antes (Higgsfield tiene herramientas de costo).

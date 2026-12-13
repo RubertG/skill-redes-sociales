@@ -7,6 +7,8 @@ description: "Prepara una campaña de promoción pagada para una publicación qu
 
 Propone y prepara. Nunca activa ni gasta. El dinero lo decide y lo mueve la persona.
 
+En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
+
 ## Cuándo tiene sentido
 
 Impulsar lo que ya funciona de forma orgánica (puntaje 3 o más según `registrar-metricas`), no para rescatar algo que nadie vio. Si no hay ninguna publicación que lo justifique, dilo y propón esperar.

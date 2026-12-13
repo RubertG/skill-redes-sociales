@@ -9,6 +9,8 @@ Hace o recibe piezas visuales respetando siempre la identidad de la marca. Toda 
 
 Se llama desde la raíz de la marca. Requiere `config/visual.json` (skill `identidad-visual`). Canva y Higgsfield son opcionales: si la marca las usa, deben estar sincronizadas (`sincronizar-identidad`); si no, la ruta es manual.
 
+En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
+
 ## Reglas
 
 - La persona aprueba cada pieza y cada gasto. Cotiza antes de generar con créditos (herramientas de costo de Higgsfield) y espera su confirmación del monto.

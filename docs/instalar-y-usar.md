@@ -5,7 +5,7 @@ Este repo es a la vez un **marketplace** (`rubertg-redes`) y un **plugin** de Cl
 ## Requisitos
 
 - Claude Code actualizado.
-- git y Python 3 en el equipo (las skills corren `python tools/redes.py` en la carpeta de cada marca).
+- git y Python 3 en el equipo (las skills corren `python tools/redes.py` en la carpeta de cada marca; en Windows puede ser `py -3 tools/redes.py` si `python` no existe).
 - Acceso a internet para clonar el repo público `RubertG/skill-redes-sociales` (no hace falta cuenta ni credenciales de GitHub).
 
 ## Instalar
@@ -67,7 +67,7 @@ Quitar el marketplace también desinstala sus plugins. Las carpetas de tus marca
    Si el panel da otro comando para Claude Code, usa el del panel. La clave nunca va al repo (no uses `--scope project`). Composio solo lee: publicar sigue por Zernio, `chrome` o `manual`, y nada que escriba se usa sin tu aprobación concreta. TikTok no va por Composio. Detalle en `skills/registrar-metricas/references/composio.md`.
 4. **Identidad visual:** pon los logos en `assets/logos/` y corre `/redes-sociales:identidad-visual`. Queda en `config/visual.json` y `marca/guia-visual.md`. Llevarla a Canva o Higgsfield (`/redes-sociales:sincronizar-identidad`) es opcional.
 5. **Primer ciclo de contenido:**
-   - `/redes-sociales:investigar-nicho`: referencias del nicho con puntaje.
+   - `/redes-sociales:investigar-nicho`: referencias del nicho con puntaje y semillas de idea.
    - `/redes-sociales:proponer-ideas`: propuestas ordenadas por respaldo; tú eliges el gancho.
    - `/redes-sociales:registrar-clip`: ficha del video y firma de aptitud.
    - `/redes-sociales:preparar-publicacion`: texto por red; tú apruebas.

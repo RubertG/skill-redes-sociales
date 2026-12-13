@@ -11,6 +11,8 @@ Todas las fichas se escriben con `tools/redes.py`, llamado desde la raíz de la 
 
 Nada de esta skill es específico de un tipo de marca. Lo que se pregunta del video (música, permisos de personas, datos verificados, lo que sea) sale de `config/atributos.json`, que se definió en `iniciar-marca`. Habla en lenguaje llano y no pidas a la persona nombres técnicos.
 
+En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
+
 ## Pasos
 
 1. Lee `config/marca.yaml`, `config/atributos.json`, `marca/aptitud.md` y `marca/nunca-se-publica.md`. Si faltan, pide correr `iniciar-marca` primero. Para ver los atributos: `python tools/redes.py atributos`.

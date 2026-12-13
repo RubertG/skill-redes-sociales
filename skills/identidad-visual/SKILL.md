@@ -9,6 +9,8 @@ La identidad visual vive **en el repo de la marca**, no solo en Canva ni en Higg
 
 Se llama desde la raíz de la marca. Escribe `config/visual.json` (lo leen las herramientas), `marca/guia-visual.md` (lo lee la gente) y guarda los archivos en `assets/`.
 
+En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
+
 ## Qué se captura
 
 - **Logos:** cada variante con su archivo y su uso (principal, versión para fondo oscuro, ícono cuadrado, versión de una sola tinta), con el tamaño mínimo y el espacio libre alrededor. Formatos: SVG o PNG con fondo transparente. Van en `assets/logos/`.

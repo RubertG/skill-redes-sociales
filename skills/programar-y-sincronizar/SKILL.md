@@ -7,6 +7,8 @@ description: Programa las publicaciones aprobadas según el modo de cada red (ze
 
 Lleva las publicaciones de `aprobado` a `programado` y de ahí a `publicado` o `fallido`. Cada red usa el modo definido en `config/marca.yaml`. Nada se publica sin que una persona dé el último clic.
 
+En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
+
 ## Antes de empezar
 
 ```

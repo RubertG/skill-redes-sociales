@@ -9,6 +9,8 @@ Convierte cifras en aprendizaje. Sin esto el resto del kit no mejora.
 
 Se llama desde la raíz de la marca.
 
+En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
+
 ## Pasos
 
 1. Lista lo publicado sin medir o con métricas viejas: `python tools/redes.py listar --estado publicado --json`. Mide cada publicación tras 3 a 7 días, no antes, porque el primer día no dice nada.
