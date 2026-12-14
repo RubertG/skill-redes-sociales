@@ -20,7 +20,7 @@ import tempfile
 import uuid
 from datetime import date, datetime, timedelta
 
-VERSION = "0.5.0"
+VERSION = "0.6.0"
 
 ESTADOS = ["entrada", "propuesto", "aprobado", "programado",
            "publicado", "archivado", "fallido"]
@@ -829,10 +829,10 @@ def titulo_evento(red, formato, titulo, estado):
     return {"tentativo": "(tentativo) ", "publicado": "✓ "}.get(estado, "") + base
 
 
-def cmd_calendario_listar(raiz, a):
-    """Lo que debería estar en el calendario de la marca. No toca el calendario: lo hace la skill."""
+def armar_calendario(raiz, dias):
+    """Eventos que deberían estar en el calendario y eventos a cerrar. Solo lee."""
     ahora = hoy()
-    desde, hasta = ahora - timedelta(days=7), ahora + timedelta(days=a.dias)
+    desde, hasta = ahora - timedelta(days=7), ahora + timedelta(days=dias)
     eventos, cerrar = [], []
 
     def en_ventana(fecha):
@@ -875,8 +875,14 @@ def cmd_calendario_listar(raiz, a):
         agregar("publicacion", d, fecha, estado, titulo, desc + f"\nficha: {d['id']}")
 
     eventos.sort(key=lambda x: (x["fecha"], x["id"]))
-    res = {"zona": leer_zona(raiz), "desde": desde.isoformat(), "hasta": hasta.isoformat(),
-           "eventos": eventos, "cerrar": cerrar}
+    return {"zona": leer_zona(raiz), "desde": desde.isoformat(), "hasta": hasta.isoformat(),
+            "eventos": eventos, "cerrar": cerrar}
+
+
+def cmd_calendario_listar(raiz, a):
+    """Lo que debería estar en el calendario de la marca. No toca el calendario: lo hace la skill."""
+    res = armar_calendario(raiz, a.dias)
+    eventos, cerrar = res["eventos"], res["cerrar"]
     if a.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
         return
@@ -887,6 +893,63 @@ def cmd_calendario_listar(raiz, a):
         print(f"{x['accion']:<8} {x['fecha']:<16} {x['titulo']}")
     for x in cerrar:
         print(f"cerrar   {x['id'][:8]} ({x['motivo']})")
+
+
+def ics_texto(t):
+    return t.replace("\\", "\\\\").replace(";", "\\;").replace(",", "\\,").replace("\r\n", "\n").replace("\n", "\\n")
+
+
+def ics_linea(linea):
+    """Pliega la línea a 75 octetos como máximo (RFC 5545), sin partir caracteres."""
+    partes, actual, n = [], "", 0
+    for c in linea:
+        w = len(c.encode("utf-8"))
+        if n + w > (75 if not partes else 74):
+            partes.append(actual)
+            actual, n = "", 0
+        actual += c
+        n += w
+    partes.append(actual)
+    return "\r\n ".join(partes)
+
+
+def ics_fecha(fecha, zona):
+    """(DTSTART, DTEND) de un evento, con su parámetro. Con hora: UTC si hay datos de zonas horarias;
+    si no, la hora local con TZID; sin zona, hora flotante."""
+    if len(fecha) == 10:
+        d = date.fromisoformat(fecha)
+        return (";VALUE=DATE:" + d.strftime("%Y%m%d"), ";VALUE=DATE:" + (d + timedelta(days=1)).strftime("%Y%m%d"))
+    ini = datetime.fromisoformat(fecha)
+    fin, f = ini + timedelta(minutes=30), "%Y%m%dT%H%M%S"
+    try:
+        from zoneinfo import ZoneInfo
+        utc, z = ZoneInfo("UTC"), ZoneInfo(zona)
+        return (":" + ini.replace(tzinfo=z).astimezone(utc).strftime(f) + "Z",
+                ":" + fin.replace(tzinfo=z).astimezone(utc).strftime(f) + "Z")
+    except Exception:
+        param = f";TZID={zona}" if zona else ""
+        return param + ":" + ini.strftime(f), param + ":" + fin.strftime(f)
+
+
+def cmd_calendario_ics(raiz, a):
+    """Escribe un archivo .ics con lo que debería estar en el calendario, para quien no usa Google Calendar."""
+    res = armar_calendario(raiz, a.dias)
+    sello = hoy().strftime("%Y%m%d") + "T000000Z"
+    lineas = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//redes-sociales//calendario//ES", "CALSCALE:GREGORIAN"]
+    for e in res["eventos"]:
+        ini, fin = ics_fecha(e["fecha"], res["zona"])
+        lineas += ["BEGIN:VEVENT", f"UID:{e['id']}@redes-sociales", f"DTSTAMP:{sello}",
+                   "DTSTART" + ini, "DTEND" + fin,
+                   "SUMMARY:" + ics_texto(e["titulo"]), "DESCRIPTION:" + ics_texto(e["descripcion"]),
+                   "STATUS:" + {"tentativo": "TENTATIVE"}.get(e["estado"], "CONFIRMED"), "END:VEVENT"]
+    lineas.append("END:VCALENDAR")
+    destino = a.salida or os.path.join(raiz, "calendario", "calendario.ics")
+    os.makedirs(os.path.dirname(os.path.abspath(destino)), exist_ok=True)
+    with open(destino, "w", encoding="utf-8", newline="") as f:
+        f.write("".join(ics_linea(x) + "\r\n" for x in lineas))
+    print(f"{len(res['eventos'])} evento(s) en {destino}")
+    if res["cerrar"]:
+        print(f"Ojo: {len(res['cerrar'])} evento(s) ya no corresponden; un .ics no borra, bórralos a mano en tu calendario.")
 
 
 # ---------- consultas (el KPI de la marca) ----------
@@ -1356,6 +1419,11 @@ def construir_parser():
     s.add_argument("--dias", type=int, default=30, help="hasta cuántos días adelante (por defecto 30)")
     s.add_argument("--json", action="store_true")
     s.set_defaults(fn=cmd_calendario_listar)
+
+    s = sub.add_parser("calendario-ics", help="Escribe un .ics con lo que debería estar en el calendario (modo manual)")
+    s.add_argument("--dias", type=int, default=30, help="hasta cuántos días adelante (por defecto 30)")
+    s.add_argument("--salida", help="ruta del archivo (por defecto calendario/calendario.ics en la marca)")
+    s.set_defaults(fn=cmd_calendario_ics)
 
     s = sub.add_parser("consulta-registrar", help="Anota una consulta recibida (el KPI)")
     s.add_argument("--canal", required=True, help="whatsapp, llamada, instagram…")

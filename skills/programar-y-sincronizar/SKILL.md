@@ -64,7 +64,7 @@ Aplica solo lo confirmado:
 
 ## Calendario
 
-Si `config/marca.yaml` tiene un bloque `calendario`, después de programar o sincronizar ofrece llevar los cambios al calendario de la marca. También se puede pedir solo esto. Sigue `references/calendario.md` (junto a este archivo): `python tools/redes.py calendario-listar --json` dice qué debe estar y qué cerrar, la persona aprueba el lote y solo entonces se crean, cambian o borran eventos.
+Si `config/marca.yaml` tiene un bloque `calendario` (`google` con conector, o `ics` para generar un archivo e importarlo a mano), después de programar o sincronizar ofrece llevar los cambios al calendario de la marca. También se puede pedir solo esto. Sigue `references/calendario.md` (junto a este archivo): `python tools/redes.py calendario-listar --json` dice qué debe estar y qué cerrar, la persona aprueba el lote y solo entonces se crean, cambian o borran eventos.
 
 ## Reglas
 
