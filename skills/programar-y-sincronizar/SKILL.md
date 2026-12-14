@@ -62,6 +62,10 @@ Aplica solo lo confirmado:
 - Fallida → `pub-estado ID fallido --motivo "..."` y cuenta qué pasó y qué opciones hay (reintentar, cambiar de modo, corregir el video).
 - Diferencias (fecha cambiada, eliminada desde el panel): reporta y pregunta. Nunca sobrescribas la ficha ni el programador en silencio. Quien programa manda sobre su fecha; la ficha manda hasta aprobado.
 
+## Avisos por WhatsApp
+
+Opcional y apagado por defecto. Si `config/marca.yaml` tiene `whatsapp: { canal: ... }`, después de marcar publicaciones como `publicado` ofrece `python tools/redes.py aviso-publicadas --enviar`, que manda los enlaces de lo nuevo al WhatsApp de la persona y no repite lo ya avisado. Sin el bloque, no lo menciones salvo que la persona lo pida. Activación, canales y tareas programadas en `references/whatsapp.md`.
+
 ## Calendario
 
 Si `config/marca.yaml` tiene un bloque `calendario` (`google` con conector, o `ics` para generar un archivo e importarlo a mano), después de programar o sincronizar ofrece llevar los cambios al calendario de la marca. También se puede pedir solo esto. Sigue `references/calendario.md` (junto a este archivo): `python tools/redes.py calendario-listar --json` dice qué debe estar y qué cerrar, la persona aprueba el lote y solo entonces se crean, cambian o borran eventos.

@@ -17,10 +17,12 @@ import re
 import statistics
 import sys
 import tempfile
+import urllib.parse
+import urllib.request
 import uuid
 from datetime import date, datetime, timedelta
 
-VERSION = "0.6.0"
+VERSION = "0.7.0"
 
 ESTADOS = ["entrada", "propuesto", "aprobado", "programado",
            "publicado", "archivado", "fallido"]
@@ -952,6 +954,147 @@ def cmd_calendario_ics(raiz, a):
         print(f"Ojo: {len(res['cerrar'])} evento(s) ya no corresponden; un .ics no borra, bórralos a mano en tu calendario.")
 
 
+# ---------- avisos por WhatsApp (opcional) ----------
+
+CANALES_WHATSAPP = {"callmebot", "manual"}
+LIMITE_MENSAJE = 1000
+CALLMEBOT_URL = "https://api.callmebot.com/whatsapp.php"
+
+
+def leer_canal_whatsapp(raiz):
+    """Canal de `whatsapp: { canal: ... }` (o en bloque, con `canal:` indentado debajo) en
+    config/marca.yaml; "" si no está (apagado). Ignora los comentarios."""
+    with open(os.path.join(raiz, "config", "marca.yaml"), encoding="utf-8") as f:
+        lineas = [re.sub(r"\s#.*$|^#.*$", "", x.rstrip("\n")) for x in f]
+    canal, dentro = "", False
+    for linea in lineas:
+        if re.match(r"^whatsapp:", linea):
+            dentro = True
+        elif dentro and linea.strip() and not linea[0].isspace():
+            break
+        if dentro:
+            m = re.search(r"\bcanal:\s*['\"]?([\w-]*)", linea)
+            if m:
+                canal = m.group(1)
+                break
+    if canal and canal not in CANALES_WHATSAPP:
+        raise Error(f"whatsapp.canal debe ser uno de {sorted(CANALES_WHATSAPP)}, recibí: {canal!r}")
+    return canal
+
+
+def partir_mensaje(encabezado, bloques):
+    """Agrupa los bloques en mensajes de LIMITE_MENSAJE caracteres como máximo.
+    Devuelve [(texto, [índices de bloques])]."""
+    mensajes, actual, idx = [], encabezado, []
+    cabe = LIMITE_MENSAJE - len(encabezado) - 2
+    trozos = [(i, b[j:j + cabe]) for i, b in enumerate(bloques) for j in range(0, max(len(b), 1), cabe)]
+    for i, b in trozos:
+        if idx and len(actual) + 2 + len(b) > LIMITE_MENSAJE:
+            mensajes.append((actual, idx))
+            actual, idx = encabezado, []
+        actual += "\n\n" + b
+        if i not in idx:
+            idx.append(i)
+    if idx:
+        mensajes.append((actual, idx))
+    return mensajes
+
+
+def credenciales(*nombres):
+    valores = [os.environ.get(n, "").strip() for n in nombres]
+    faltan = [n for n, v in zip(nombres, valores) if not v]
+    if faltan:
+        raise Error("Faltan variables de entorno: " + ", ".join(faltan) +
+                    " (ver references/whatsapp.md de programar-y-sincronizar).")
+    return valores
+
+
+def enviar_callmebot(texto):
+    tel, clave = credenciales("REDES_WHATSAPP_TELEFONO", "REDES_CALLMEBOT_APIKEY")
+    url = CALLMEBOT_URL + "?" + urllib.parse.urlencode({"phone": tel, "text": texto, "apikey": clave})
+    try:
+        with urllib.request.urlopen(url, timeout=30) as r:
+            cuerpo = r.read().decode("utf-8", "replace")
+    except Exception as e:
+        raise Error(f"CallMeBot no respondió ({type(e).__name__}). No se marcó nada como avisado.")
+    if "queued" not in cuerpo.lower() and "sent" not in cuerpo.lower():
+        resumen = re.sub(r"<[^>]+>", " ", cuerpo)
+        for secreto in {clave, urllib.parse.quote(clave), urllib.parse.quote_plus(clave), tel, urllib.parse.quote(tel)}:
+            resumen = resumen.replace(secreto, "***")
+        raise Error("CallMeBot rechazó el mensaje: " + " ".join(resumen.split())[:200])
+
+
+def enlace_wa_me(texto):
+    tel = re.sub(r"\D", "", os.environ.get("REDES_WHATSAPP_TELEFONO", ""))
+    return f"https://wa.me/{tel}?text={urllib.parse.quote(texto)}"
+
+
+def entregar(raiz, mensajes, al_entregar):
+    """Envía cada mensaje por el canal activo y llama al_entregar(índices) tras cada envío correcto."""
+    canal = leer_canal_whatsapp(raiz)
+    if not canal:
+        raise Error("WhatsApp está desactivado. Para activarlo agrega `whatsapp: { canal: callmebot }` "
+                    "(o `manual`) a config/marca.yaml.")
+    for texto, idx in mensajes:
+        if canal == "callmebot":
+            enviar_callmebot(texto)
+        else:
+            print(enlace_wa_me(texto))
+        al_entregar(idx)
+    return canal
+
+
+def cmd_aviso_publicadas(raiz, a):
+    """Resume lo publicado que aún no se avisó; con --enviar lo manda por WhatsApp y lo marca."""
+    pendientes = [(r, d, c) for r, d, c in todas_pubs(raiz) if d["estado"] == "publicado" and not d.get("avisado_en")]
+    if not pendientes:
+        print("(nada nuevo publicado para avisar)")
+        return
+    bloques = []
+    for _, d, _ in pendientes:
+        titulo = d.get("titulo") or desc_video(raiz, d["video_id"], 40)
+        enlace = d.get("post_id") or "sin enlace"
+        bloques.append(f"[{SIGLAS_RED.get(d['red'], d['red'])}] {titulo} ({d.get('publicado_en', '')})\n{enlace}")
+    mensajes = partir_mensaje(f"Publicado ({len(pendientes)}):", bloques)
+    if not a.enviar:
+        print("\n\n---\n\n".join(t for t, _ in mensajes))
+        return
+
+    def marcar(idx):
+        for i in idx:
+            ruta, d, cuerpo = pendientes[i]
+            d["avisado_en"] = hoy().isoformat()
+            anotar(d, "avisada por WhatsApp")
+            escribir_ficha(ruta, d, cuerpo)
+
+    canal = entregar(raiz, mensajes, marcar)
+    print(f"{len(pendientes)} publicación(es) avisada(s) por WhatsApp ({canal}).")
+
+
+def cmd_aviso_ideas(raiz, a):
+    """Manda por WhatsApp las ideas indicadas (sin --enviar, solo muestra el mensaje)."""
+    ideas = []
+    for ref in a.ideas:
+        iid = resolver(dir_ideas(raiz), ref, "idea", "ideas")
+        ideas.append(leer_ficha(os.path.join(dir_ideas(raiz), iid + ".md")))
+    bloques = []
+    for d, cuerpo in ideas:
+        partes = [f"*{d['titulo']}* ({d.get('formato', '')})"]
+        if d.get("gancho"):
+            partes.append(f"Gancho: {d['gancho']}")
+        if d.get("resumen"):
+            partes.append(d["resumen"])
+        if cuerpo.strip():
+            partes.append(cuerpo.strip())
+        bloques.append("\n".join(partes))
+    mensajes = partir_mensaje(f"Ideas ({len(ideas)}):", bloques)
+    if not a.enviar:
+        print("\n\n---\n\n".join(t for t, _ in mensajes))
+        return
+    canal = entregar(raiz, mensajes, lambda idx: None)
+    print(f"{len(ideas)} idea(s) enviada(s) por WhatsApp ({canal}).")
+
+
 # ---------- consultas (el KPI de la marca) ----------
 
 def ruta_consultas(raiz):
@@ -1424,6 +1567,15 @@ def construir_parser():
     s.add_argument("--dias", type=int, default=30, help="hasta cuántos días adelante (por defecto 30)")
     s.add_argument("--salida", help="ruta del archivo (por defecto calendario/calendario.ics en la marca)")
     s.set_defaults(fn=cmd_calendario_ics)
+
+    s = sub.add_parser("aviso-publicadas", help="Resumen de lo publicado sin avisar; con --enviar lo manda por WhatsApp (opcional)")
+    s.add_argument("--enviar", action="store_true", help="Envía y marca como avisadas (requiere whatsapp en marca.yaml)")
+    s.set_defaults(fn=cmd_aviso_publicadas)
+
+    s = sub.add_parser("aviso-ideas", help="Mensaje con las ideas indicadas; con --enviar lo manda por WhatsApp (opcional)")
+    s.add_argument("ideas", nargs="+")
+    s.add_argument("--enviar", action="store_true", help="Envía (requiere whatsapp en marca.yaml)")
+    s.set_defaults(fn=cmd_aviso_ideas)
 
     s = sub.add_parser("consulta-registrar", help="Anota una consulta recibida (el KPI)")
     s.add_argument("--canal", required=True, help="whatsapp, llamada, instagram…")

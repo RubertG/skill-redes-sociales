@@ -44,7 +44,8 @@ Calidad: lo genérico no sirve. "Haz un detrás de cámaras" no es una idea; "gr
    python tools/redes.py idea-nueva --titulo "..." --formato video --origen nicho --pilar "..." --referencia-url URL --gancho "..." --resumen "desarrollo y remate"
    ``` Si el tope de ideas vivas está lleno, no fuerces: propón qué descartar o convertir antes.
 2. Las descartadas no se guardan; si la persona quiere recordarlas, guárdalas y márcalas `descartada`.
-3. Cuando el video esté grabado: `registrar-clip`, y al crear la ficha del video, `idea-estado ID convertida --video ID_DEL_VIDEO`.
+3. Si `config/marca.yaml` tiene `whatsapp` activo y la persona quiere las ideas en su WhatsApp: muestra `python tools/redes.py aviso-ideas ID...` (vista previa), revisa que nada choque con `nunca-se-publica.md` y, solo con su sí explícito, repite con `--enviar`. Guarda antes el desarrollo, el remate y qué grabar en el resumen para que viajen en el mensaje. Ver `../programar-y-sincronizar/references/whatsapp.md`.
+4. Cuando el video esté grabado: `registrar-clip`, y al crear la ficha del video, `idea-estado ID convertida --video ID_DEL_VIDEO`.
 
 ## Reglas
 

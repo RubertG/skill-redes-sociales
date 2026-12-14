@@ -4,6 +4,7 @@ import os
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from contextlib import redirect_stdout, redirect_stderr
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "skills", "iniciar-marca", "scripts"))
@@ -865,6 +866,190 @@ class TestEspacios(Base):
         self.assertIn("0 evento", out)
         with open(destino, encoding="utf-8", newline="") as f:
             self.assertEqual(f.read().count("BEGIN:VEVENT"), 0)
+
+
+class Respuesta:
+    def __init__(self, texto):
+        self.texto = texto
+
+    def read(self):
+        return self.texto.encode("utf-8")
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+
+class TestWhatsapp(Base):
+    def setUp(self):
+        super().setUp()
+        self.env = {"REDES_WHATSAPP_TELEFONO": "+573001234567", "REDES_CALLMEBOT_APIKEY": "clave-secreta"}
+        self.urls = []
+
+    def activar(self, canal="callmebot"):
+        self.escribir("config/marca.yaml", f"redes: {{}}\nwhatsapp: {{ canal: {canal} }}\n")
+
+    def publicada(self, post_id="https://ejemplo/post/1", red="instagram"):
+        pid = self.pub(self.video(), red=red)
+        self.estado(pid, "propuesto")
+        self.estado(pid, "aprobado")
+        self.run_cli("pub-editar", pid, "--fecha-programada", "2026-12-05T19:00", "--programador", "zernio")
+        self.estado(pid, "programado")
+        if post_id:
+            self.run_cli("pub-editar", pid, "--post-id", post_id)
+            self.assertEqual(self.estado(pid, "publicado")[0], 0)
+        else:
+            self.run_cli("pub-estado", pid, "publicado", "--motivo", "Marta confirmó")
+        return pid
+
+    def enviar(self, *args, respuesta="Message queued. You will receive it in a few seconds."):
+        def falso(url, timeout=None):
+            self.urls.append(url)
+            return Respuesta(respuesta)
+        with mock.patch.dict(os.environ, self.env), mock.patch.object(redes.urllib.request, "urlopen", falso):
+            return self.run_cli(*args)
+
+    def test_apagado_por_defecto(self):
+        self.publicada()
+        code, _, err = self.enviar("aviso-publicadas", "--enviar")
+        self.assertEqual(code, 2)
+        self.assertIn("WhatsApp está desactivado", err)
+        self.assertEqual(self.urls, [])
+
+    def test_vista_previa_sin_enviar(self):
+        pid = self.publicada()
+        otra = self.pub(self.video(), red="tiktok")
+        code, out, _ = self.run_cli("aviso-publicadas")
+        self.assertEqual(code, 0)
+        self.assertIn("https://ejemplo/post/1", out)
+        self.assertIn("[IG]", out)
+        self.assertNotIn(otra, out)
+        self.assertEqual(self.ficha(pid).get("avisado_en", ""), "")
+
+    def test_callmebot_envia_y_marca(self):
+        self.activar()
+        pid = self.publicada()
+        sin_enlace = self.publicada(post_id="", red="tiktok")
+        code, out, _ = self.enviar("aviso-publicadas", "--enviar")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.urls), 1)
+        url = self.urls[0]
+        self.assertTrue(url.startswith("https://api.callmebot.com/whatsapp.php?"))
+        q = redes.urllib.parse.parse_qs(redes.urllib.parse.urlsplit(url).query)
+        self.assertEqual(q["phone"], ["+573001234567"])
+        self.assertEqual(q["apikey"], ["clave-secreta"])
+        self.assertIn("https://ejemplo/post/1", q["text"][0])
+        self.assertIn("sin enlace", q["text"][0])
+        self.assertEqual(self.ficha(pid)["avisado_en"], "2026-12-01")
+        self.assertEqual(self.ficha(sin_enlace)["avisado_en"], "2026-12-01")
+        self.assertIn("2 publicación(es)", out)
+        code, out, _ = self.enviar("aviso-publicadas", "--enviar")
+        self.assertEqual(code, 0)
+        self.assertIn("nada nuevo", out)
+        self.assertEqual(len(self.urls), 1)
+
+    def test_callmebot_sin_credenciales(self):
+        self.activar()
+        pid = self.publicada()
+        self.env = {}
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("REDES_CALLMEBOT_APIKEY", None)
+            os.environ.pop("REDES_WHATSAPP_TELEFONO", None)
+            code, _, err = self.enviar("aviso-publicadas", "--enviar")
+        self.assertEqual(code, 2)
+        self.assertIn("REDES_CALLMEBOT_APIKEY", err)
+        self.assertEqual(self.urls, [])
+        self.assertEqual(self.ficha(pid).get("avisado_en", ""), "")
+
+    def test_callmebot_falla_no_marca_ni_muestra_la_clave(self):
+        self.activar()
+        pid = self.publicada()
+        code, _, err = self.enviar("aviso-publicadas", "--enviar", respuesta="APIKey is invalid")
+        self.assertEqual(code, 2)
+        self.assertIn("CallMeBot", err)
+        self.assertNotIn("clave-secreta", err)
+        self.assertEqual(self.ficha(pid).get("avisado_en", ""), "")
+
+    def test_manual_da_enlace_wa_me(self):
+        self.activar("manual")
+        pid = self.publicada()
+        code, out, _ = self.enviar("aviso-publicadas", "--enviar")
+        self.assertEqual(code, 0)
+        self.assertIn("https://wa.me/573001234567?text=", out)
+        self.assertEqual(self.urls, [])
+        self.assertEqual(self.ficha(pid)["avisado_en"], "2026-12-01")
+
+    def idea(self):
+        code, iid, _ = self.run_cli("idea-nueva", "--titulo", "Paso básico en 15 s", "--formato", "video",
+                                    "--origen", "propia", "--gancho", "Nadie te enseña esto")
+        self.assertEqual(code, 0)
+        return iid
+
+    def test_aviso_ideas(self):
+        iid = self.idea()
+        code, out, _ = self.run_cli("aviso-ideas", iid[:8])
+        self.assertEqual(code, 0)
+        self.assertIn("Paso básico en 15 s", out)
+        self.assertIn("Nadie te enseña esto", out)
+        code, _, err = self.enviar("aviso-ideas", iid, "--enviar")
+        self.assertEqual(code, 2)
+        self.assertIn("WhatsApp está desactivado", err)
+        self.activar()
+        code, out, _ = self.enviar("aviso-ideas", iid, "--enviar")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.urls), 1)
+        self.assertIn("Nadie te enseña esto", redes.urllib.parse.parse_qs(redes.urllib.parse.urlsplit(self.urls[0]).query)["text"][0])
+
+    def test_comentario_o_bloque(self):
+        self.escribir("config/marca.yaml", "redes: {}\nwhatsapp: {}  # canal: callmebot\n")
+        self.assertEqual(redes.leer_canal_whatsapp(self.raiz), "")
+        self.escribir("config/marca.yaml", "redes: {}\nwhatsapp:\n  canal: manual\nzona: America/Bogota\n")
+        self.assertEqual(redes.leer_canal_whatsapp(self.raiz), "manual")
+        self.escribir("config/marca.yaml", "whatsapp:\nzona: x\ncalendario: { canal: callmebot }\n")
+        self.assertEqual(redes.leer_canal_whatsapp(self.raiz), "")
+
+    def test_fallo_parcial_marca_solo_lo_enviado(self):
+        self.activar()
+        pids = [self.publicada(post_id="https://ejemplo/post/" + "x" * 150) for _ in range(12)]
+        respuestas = iter(["Message queued"] + ["APIKey is invalid"] * 20)
+
+        def falso(url, timeout=None):
+            self.urls.append(url)
+            return Respuesta(next(respuestas))
+        with mock.patch.dict(os.environ, self.env), mock.patch.object(redes.urllib.request, "urlopen", falso):
+            code, _, err = self.run_cli("aviso-publicadas", "--enviar")
+        self.assertEqual(code, 2)
+        self.assertNotIn("+573001234567", err)
+        marcadas = [p for p in pids if self.ficha(p).get("avisado_en")]
+        self.assertTrue(0 < len(marcadas) < len(pids))
+        enviado = redes.urllib.parse.parse_qs(redes.urllib.parse.urlsplit(self.urls[0]).query)["text"][0]
+        self.assertEqual(len(marcadas), enviado.count("[IG]"))
+
+    def test_idea_larga_no_se_recorta(self):
+        iid = self.idea()
+        ruta = os.path.join(self.raiz, "ideas", iid + ".md")
+        with open(ruta, "a", encoding="utf-8") as f:
+            f.write("A" * 2500 + "FIN")
+        self.activar()
+        code, _, _ = self.enviar("aviso-ideas", iid, "--enviar")
+        self.assertEqual(code, 0)
+        textos = [redes.urllib.parse.parse_qs(redes.urllib.parse.urlsplit(u).query)["text"][0] for u in self.urls]
+        self.assertGreater(len(textos), 1)
+        self.assertIn("FIN", "".join(textos))
+        self.assertTrue(all(len(t) <= redes.LIMITE_MENSAJE for t in textos))
+
+    def test_mensajes_largos_se_parten(self):
+        self.activar()
+        for _ in range(12):
+            self.publicada(post_id="https://ejemplo/post/" + "x" * 150)
+        code, out, _ = self.enviar("aviso-publicadas", "--enviar")
+        self.assertEqual(code, 0, out)
+        self.assertGreater(len(self.urls), 1)
+        for u in self.urls:
+            texto = redes.urllib.parse.parse_qs(redes.urllib.parse.urlsplit(u).query)["text"][0]
+            self.assertLessEqual(len(texto), redes.LIMITE_MENSAJE)
 
 
 if __name__ == "__main__":

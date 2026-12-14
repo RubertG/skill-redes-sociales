@@ -87,11 +87,14 @@ redes:
   youtube:   { handle: "", programador: manual }
 lectura: { instagram: manual, facebook: manual, youtube: manual, tiktok: manual }   # se define en la Ronda 8c
 calendario: { proveedor: google, id: "", nombre: "Redes · <marca>" }   # opcional
+whatsapp: { canal: callmebot }   # opcional; sin el bloque, no se envían avisos
 ```
 
 Si un modo cambia después, se edita esa línea y no hay que rehacer nada más.
 
 Calendario (opcional): pregunta si quieren ver lo planificado y lo programado en un calendario. Sugiere uno dedicado a la marca ("Redes · <marca>"), pero lo decide la persona: puede ser su calendario principal (`id: primary`). Hoy funciona con Google Calendar. El conector no crea calendarios: si quiere uno dedicado, pídele que lo cree en Google Calendar y guarda su id (búscalo con `list_calendars`). Si no lo quiere o el conector no está, omite el bloque `calendario`; se puede agregar después. Detalles en `../programar-y-sincronizar/references/calendario.md`.
+
+WhatsApp (opcional): pregunta si quieren recibir en su WhatsApp los enlaces de lo publicado (y, si lo piden, las ideas elegidas). Si no, omite el bloque `whatsapp`. Si sí, `callmebot` envía solo y sirve para tareas programadas; `manual` da un enlace para tocar enviar. La clave y el teléfono van en variables de entorno, nunca en el repo. Detalles en `../programar-y-sincronizar/references/whatsapp.md`.
 
 ## Ronda 6 · Pilares de contenido
 
