@@ -1,6 +1,6 @@
 # Calendario de la marca
 
-Lleva al calendario lo planificado y lo programado, para verlo junto al resto de la agenda. Hoy funciona con el conector de Google Calendar.
+Lleva al calendario lo planificado y lo programado, para verlo junto al resto de la agenda. Funciona con el conector de Google Calendar o, sin conector, con un archivo `.ics` (modo manual).
 
 ## Configuración
 
@@ -8,11 +8,21 @@ En `config/marca.yaml`:
 
 ```yaml
 calendario: { proveedor: google, id: "", nombre: "Redes · <marca>" }   # "" o sin bloque: no se usa
+calendario: { proveedor: ics }                                          # modo manual, sin conector
 ```
 
 - Lo sugerido es un calendario dedicado por marca, pero lo decide la persona: puede usar su calendario principal (`id: primary`).
 - El conector no crea calendarios. Si la persona quiere uno dedicado, pídele que lo cree en Google Calendar con ese nombre. Después búscalo con `list_calendars` y guarda su id.
 - Si no hay bloque `calendario` o el conector no está disponible, dilo y sigue sin calendario. No es un error.
+
+## Modo manual (.ics)
+
+Con `proveedor: ics` (o si la persona no usa Google Calendar):
+
+1. `python tools/redes.py calendario-ics` escribe `calendario/calendario.ics` con los mismos eventos que `calendario-listar` (`--dias` y `--salida` opcionales). No toca las fichas.
+2. Dile a la persona que importe el archivo en su calendario (Google Calendar, Apple, Outlook). Cada evento lleva un id estable por ficha: al volver a importar el archivo nuevo se actualizan los eventos en vez de duplicarse.
+3. Un `.ics` no borra nada. Si el script avisa de eventos que ya no corresponden, lístalos y pídele que los borre a mano. Aquí no hay `calendario_evento_id` que registrar.
+4. No hace falta aprobación del lote: el archivo no cambia nada hasta que la persona lo importa.
 
 ## Qué va al calendario
 

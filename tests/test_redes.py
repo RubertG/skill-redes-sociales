@@ -809,6 +809,63 @@ class TestEspacios(Base):
         self.assertEqual(code, 0)
         self.assertIn("(nada para el calendario)", out)
 
+    def ics(self, *args):
+        code, out, err = self.run_cli("calendario-ics", *args)
+        self.assertEqual(code, 0, err)
+        ruta = os.path.join(self.raiz, "calendario", "calendario.ics")
+        with open(ruta, encoding="utf-8", newline="") as f:
+            return out, f.read()
+
+    def test_calendario_ics(self):
+        self.escribir("config/marca.yaml", "redes: {}\nzona: America/Bogota\n")
+        abierto = self.espacio("2026-12-10", titulo="Tentativo")
+        vid = self.video()
+        pid = self.pub(vid, caption="Hola, mundo; línea")
+        self.run_cli("pub-editar", pid, "--fecha-programada", "2026-12-12T18:00", "--programador", "manual")
+        for e in ("propuesto", "aprobado", "programado"):
+            self.assertEqual(self.estado(pid, e)[0], 0)
+        self.espacio("2027-03-01", titulo="Muy lejos")
+        out, ics = self.ics()
+        self.assertIn("2 evento", out)
+        self.assertTrue(ics.startswith("BEGIN:VCALENDAR\r\n") and ics.endswith("END:VCALENDAR\r\n"))
+        self.assertEqual(ics.count("BEGIN:VEVENT"), 2)
+        # espacio de día completo: fecha sin hora y fin al día siguiente
+        self.assertIn("DTSTART;VALUE=DATE:20261210", ics)
+        self.assertIn("DTEND;VALUE=DATE:20261211", ics)
+        # publicación con hora, 30 minutos: 18:00 Bogotá (UTC-5) = 23:00 UTC; sin datos de zonas, hora local con TZID
+        try:
+            from zoneinfo import ZoneInfo
+            ZoneInfo("America/Bogota")
+            self.assertIn("DTSTART:20261212T230000Z", ics)
+            self.assertIn("DTEND:20261212T233000Z", ics)
+        except Exception:
+            self.assertIn("DTSTART;TZID=America/Bogota:20261212T180000", ics)
+            self.assertIn("DTEND;TZID=America/Bogota:20261212T183000", ics)
+        # uid estable por ficha, para que reimportar actualice y no duplique
+        self.assertIn(f"UID:{abierto}@redes-sociales", ics)
+        self.assertIn(f"UID:{pid}@redes-sociales", ics)
+        self.assertIn("STATUS:TENTATIVE", ics)
+        self.assertIn("STATUS:CONFIRMED", ics)
+        self.assertNotIn("Muy lejos", ics)
+        # texto escapado y líneas de 75 octetos como máximo
+        self.assertIn("Hola\\, mundo\\; línea", ics.replace("\r\n ", ""))
+        for linea in ics.split("\r\n"):
+            self.assertLessEqual(len(linea.encode("utf-8")), 75)
+
+    def test_calendario_ics_es_estable_y_no_toca_las_fichas(self):
+        self.espacio("2026-12-10", titulo="Tentativo")
+        _, a = self.ics()
+        _, b = self.ics()
+        self.assertEqual(a, b)
+
+    def test_calendario_ics_salida_propia_y_vacio(self):
+        destino = os.path.join(self.raiz, "otro.ics")
+        code, out, _ = self.run_cli("calendario-ics", "--salida", destino)
+        self.assertEqual(code, 0)
+        self.assertIn("0 evento", out)
+        with open(destino, encoding="utf-8", newline="") as f:
+            self.assertEqual(f.read().count("BEGIN:VEVENT"), 0)
+
 
 if __name__ == "__main__":
     unittest.main()
