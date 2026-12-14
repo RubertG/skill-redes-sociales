@@ -1,7 +1,7 @@
 {
   "name": "redes-sociales",
   "displayName": "Redes sociales",
-  "version": "0.4.1",
+  "version": "0.5.0",
   "description": "Gestión de redes sociales de una marca (Instagram, TikTok, Facebook, YouTube): Claude propone y redacta; la persona aprueba, publica y gasta.",
   "author": {
     "name": "RubertG",

@@ -60,3 +60,9 @@
 - [ ] Verificar en real: cuenta de Instagram empresa o creador conectada, métricas de reels completas (vistas, alcance, guardados, compartidos)
 - [ ] Verificar en real: YouTube con Shorts y Facebook página
 - [ ] `redes.py` no lee `marca.yaml`: el valor de `lectura` (manual|composio; TikTok siempre manual) lo validan las skills, no el script
+
+## Calendario y espacios (redes.py 0.5.0, plugin 0.5.0, WEB-83)
+- [x] Ficha `espacio` (`espacio-nuevo`, `-listar`, `-editar`, `-estado`, `-cubrir`), `calendario_evento_id` en publicaciones, avisos en `validar` y `calendario-listar`, con tests
+- [x] Bloque `calendario` en `marca.yaml`, pregunta en `iniciar-marca`, pasos en `planificador-semanal`, `preparar-publicacion` y `programar-y-sincronizar` (`references/calendario.md`)
+- [ ] Verificar en real con el conector de Google Calendar: crear, actualizar y borrar eventos, eventos de día completo y zona horaria
+- [ ] Modo manual con `.ics` para quien no usa Google Calendar

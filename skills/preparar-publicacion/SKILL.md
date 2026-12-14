@@ -23,6 +23,10 @@ Convierte un video registrado en publicaciones listas para aprobar, una por red.
    python tools/redes.py pub-nueva ID --red instagram --caption "..." --hashtags "a,b" --fecha-sugerida 2026-12-05T19:00 --programador zernio
    python tools/redes.py pub-estado ID-corto-instagram propuesto
    ```
+   Si hay un espacio abierto para esa red (`python tools/redes.py espacio-listar --json`) y la publicación es lo que se había planificado, propón cubrirlo y hazlo cuando la persona diga que sí. Así la publicación hereda el evento del calendario y, si no tiene fecha, la fecha del espacio:
+   ```
+   python tools/redes.py espacio-cubrir ESPACIO ID-corto-instagram
+   ```
    El `--programador` sale de `config/marca.yaml` para esa red. `ID-corto-instagram` es el formato que muestra `listar` (los primeros 8 caracteres del video, un guion y la red); también sirve el id largo que imprime `pub-nueva`.
 6. Pasar a `aprobado` solo cuando la persona lo diga de forma explícita:
    ```

@@ -18,9 +18,10 @@ Delivery: ask-on-risk. Test runner: `python -m unittest discover -s tests`.
 ## Tasks
 
 - T1 [S1-S5, S9] redes.py espacios + calendario-listar + tests. Route: inline (no writer reason). Status: done (RED 12 failing -> GREEN 86 OK; differential check vs base on validar, listar, pub-editar: identical).
-- T2 [S6-S9] skills, config, docs, plugin version. Route: inline. Status: in progress.
+- T2 [S6-S9] skills, config, docs, plugin version. Route: inline. Status: done (passive docs: structural readback; suite 86 OK; plugin.json parses).
 
 ## Log
 
 - L1 (2026-12-13) "Sí, anótalas en Linear y arranca" — after agreeing: include tentative/planned content ("lo que programamos en la semana así no esté aun el contenido a subir como tal"), entity "espacio" in redes.py, calendar per brand "Por marca principalmente aunque eso lo decide el usuario".
 - L2 Decisions recorded in Linear WEB-83 (status In Progress).
+- L3 T1 commit 7c6a097. T2: references/calendario.md, iniciar-marca (calendario block, aviso_espacio_dias), planificador-semanal, preparar-publicacion, programar-y-sincronizar, docs, plugin 0.5.0. Engram mirror pending (ambiguous project 4thewords vs skill-redes-sociales). Next: real test with Google Calendar connector.
