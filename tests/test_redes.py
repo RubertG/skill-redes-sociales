@@ -657,5 +657,158 @@ class TestFicha(Base):
         self.assertTrue(any("entrada -> propuesto" in x for x in h))
 
 
+class TestEspacios(Base):
+    def espacio(self, fecha="2026-12-10", red="instagram", titulo="Ensayo abierto", *extra):
+        code, eid, err = self.run_cli("espacio-nuevo", "--fecha", fecha, "--red", red, "--titulo", titulo, *extra)
+        self.assertEqual(code, 0, err)
+        return eid
+
+    def ficha_espacio(self, eid):
+        return redes.leer_ficha(os.path.join(self.raiz, "espacios", eid + ".md"))[0]
+
+    def test_crear_listar_y_editar(self):
+        eid = self.espacio()
+        d = self.ficha_espacio(eid)
+        self.assertEqual((d["estado"], d["red"], d["formato"], d["pub_id"], d["calendario_evento_id"]),
+                         ("abierto", "instagram", "video", "", ""))
+        _, out, _ = self.run_cli("espacio-listar")
+        self.assertIn("Ensayo abierto", out)
+        code, _, _ = self.run_cli("espacio-editar", eid[:8], "--fecha", "2026-12-12T18:00", "--calendario-evento-id", "cal1")
+        self.assertEqual(code, 0)
+        d = self.ficha_espacio(eid)
+        self.assertEqual((d["fecha"], d["calendario_evento_id"]), ("2026-12-12T18:00", "cal1"))
+
+    def test_errores_de_entrada(self):
+        code, _, err = self.run_cli("espacio-nuevo", "--fecha", "pronto", "--red", "instagram", "--titulo", "x")
+        self.assertEqual(code, 2)
+        self.assertIn("fecha", err)
+        code, _, err = self.run_cli("espacio-nuevo", "--fecha", "2026-12-10", "--red", "instagram", "--titulo", "x", "--evento", "noexiste")
+        self.assertEqual(code, 2)
+        eid = self.espacio()
+        code, _, err = self.run_cli("espacio-editar", eid)
+        self.assertEqual(code, 2)
+        self.assertIn("ningún campo", err)
+
+    def test_origen_idea(self):
+        _, iid, _ = self.run_cli("idea-nueva", "--titulo", "Detrás de cámaras", "--origen", "propia")
+        eid = self.espacio("2026-12-10", "instagram", "Detrás de cámaras", "--idea", iid[:8])
+        self.assertEqual(self.ficha_espacio(eid)["idea_id"], iid)
+
+    def test_cubrir_reutiliza_evento_del_calendario(self):
+        eid = self.espacio("2026-12-10T19:00")
+        self.run_cli("espacio-editar", eid, "--calendario-evento-id", "cal1")
+        pid = self.pub(self.video())
+        code, out, err = self.run_cli("espacio-cubrir", eid, pid)
+        self.assertEqual(code, 0, err)
+        e, p = self.ficha_espacio(eid), self.ficha(pid)
+        self.assertEqual((e["estado"], e["pub_id"], e["calendario_evento_id"]), ("cubierto", pid, ""))
+        self.assertEqual((p["calendario_evento_id"], p["fecha_sugerida"]), ("cal1", "2026-12-10T19:00"))
+
+    def test_cubrir_no_pisa_evento_ni_fecha_de_la_publicacion(self):
+        eid = self.espacio()
+        self.run_cli("espacio-editar", eid, "--calendario-evento-id", "cal1")
+        vid = self.video()
+        _, pid, _ = self.run_cli("pub-nueva", vid, "--red", "instagram", "--caption", "x", "--fecha-sugerida", "2026-12-11")
+        self.run_cli("pub-editar", pid, "--calendario-evento-id", "cal2")
+        self.run_cli("espacio-cubrir", eid, pid)
+        e, p = self.ficha_espacio(eid), self.ficha(pid)
+        self.assertEqual((p["calendario_evento_id"], p["fecha_sugerida"]), ("cal2", "2026-12-11"))
+        self.assertEqual(e["calendario_evento_id"], "cal1")  # queda para cerrarlo
+
+    def test_cubrir_reglas(self):
+        eid = self.espacio(red="tiktok")
+        pid = self.pub(self.video())
+        code, _, err = self.run_cli("espacio-cubrir", eid, pid)
+        self.assertEqual(code, 2)
+        self.assertIn("red", err)
+        e1, e2 = self.espacio(), self.espacio()
+        self.assertEqual(self.run_cli("espacio-cubrir", e1, pid)[0], 0)
+        code, _, err = self.run_cli("espacio-cubrir", e2, pid)
+        self.assertEqual(code, 2)
+        self.assertIn("ya cubre", err)
+        code, _, err = self.run_cli("espacio-cubrir", e1, pid)
+        self.assertEqual(code, 2)
+        self.assertIn("abierto", err)
+
+    def test_estados(self):
+        eid = self.espacio()
+        pid = self.pub(self.video())
+        self.run_cli("espacio-cubrir", eid, pid)
+        code, _, err = self.run_cli("espacio-estado", eid, "cancelado")
+        self.assertEqual(code, 2)
+        self.assertIn("cubierto", err)
+        self.assertEqual(self.run_cli("espacio-estado", eid, "abierto")[0], 0)
+        e = self.ficha_espacio(eid)
+        self.assertEqual((e["estado"], e["pub_id"]), ("abierto", ""))
+        self.assertEqual(self.run_cli("espacio-estado", eid, "cancelado", "--motivo", "se cayó")[0], 0)
+        self.assertEqual(self.ficha_espacio(eid)["estado"], "cancelado")
+        _, out, _ = self.run_cli("espacio-listar")
+        self.assertNotIn("Ensayo", out)
+        _, out, _ = self.run_cli("espacio-listar", "--todos")
+        self.assertIn("Ensayo", out)
+
+    def test_pub_guarda_evento_del_calendario(self):
+        pid = self.pub(self.video())
+        self.assertEqual(self.ficha(pid)["calendario_evento_id"], "")
+        self.assertEqual(self.run_cli("pub-editar", pid, "--calendario-evento-id", "cal9")[0], 0)
+        self.assertEqual(self.ficha(pid)["calendario_evento_id"], "cal9")
+        self.run_cli("pub-editar", pid, "--caption", "Otro")  # lo de antes sigue igual
+        self.assertEqual(self.ficha(pid)["caption"], "Otro")
+
+    def test_validar_avisa_espacios_sin_material(self):
+        self.espacio("2026-11-28", titulo="Pasado")
+        self.espacio("2026-12-03", titulo="Cercano")
+        self.espacio("2026-12-20", titulo="Lejano")
+        code, out, _ = self.run_cli("validar")
+        self.assertEqual(code, 0)
+        self.assertIn("Pasado", out)
+        self.assertIn("ya pasó", out)
+        self.assertIn("Cercano", out)
+        self.assertIn("sin material", out)
+        self.assertNotIn("Lejano", out)
+
+    def test_validar_problema_si_la_publicacion_no_existe(self):
+        eid = self.espacio()
+        pid = self.pub(self.video())
+        self.run_cli("espacio-cubrir", eid, pid)
+        os.remove(os.path.join(self.raiz, "publicaciones", pid + ".md"))
+        code, out, _ = self.run_cli("validar")
+        self.assertEqual(code, 1)
+        self.assertIn("no existe", out)
+
+    def test_calendario_listar(self):
+        self.escribir("config/marca.yaml", "redes: {}\nzona: America/Bogota\n")
+        abierto = self.espacio("2026-12-10", titulo="Tentativo")
+        cancelado = self.espacio("2026-12-11", titulo="Se cayó")
+        self.run_cli("espacio-editar", cancelado, "--calendario-evento-id", "calX")
+        self.run_cli("espacio-estado", cancelado, "cancelado")
+        cubierto = self.espacio("2026-12-12", titulo="Cubierto")
+        vid = self.video()
+        pid = self.pub(vid)
+        self.run_cli("espacio-cubrir", cubierto, pid)
+        self.run_cli("pub-editar", pid, "--fecha-programada", "2026-12-12T18:00", "--programador", "manual",
+                     "--calendario-evento-id", "calP")
+        for e in ("propuesto", "aprobado", "programado"):
+            self.assertEqual(self.estado(pid, e)[0], 0)
+        self.espacio("2027-03-01", titulo="Muy lejos")
+        code, out, err = self.run_cli("calendario-listar", "--json")
+        self.assertEqual(code, 0, err)
+        r = json.loads(out)
+        self.assertEqual(r["zona"], "America/Bogota")
+        por_id = {x["id"]: x for x in r["eventos"]}
+        self.assertEqual(set(por_id), {abierto, pid})
+        self.assertEqual((por_id[abierto]["estado"], por_id[abierto]["accion"], por_id[abierto]["todo_el_dia"]),
+                         ("tentativo", "crear", True))
+        self.assertIn("Tentativo", por_id[abierto]["titulo"])
+        self.assertEqual((por_id[pid]["estado"], por_id[pid]["accion"], por_id[pid]["fecha"], por_id[pid]["todo_el_dia"]),
+                         ("confirmado", "revisar", "2026-12-12T18:00", False))
+        self.assertEqual([(x["id"], x["calendario_evento_id"]) for x in r["cerrar"]], [(cancelado, "calX")])
+
+    def test_calendario_listar_texto_vacio(self):
+        code, out, _ = self.run_cli("calendario-listar")
+        self.assertEqual(code, 0)
+        self.assertIn("(nada para el calendario)", out)
+
+
 if __name__ == "__main__":
     unittest.main()
