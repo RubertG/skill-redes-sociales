@@ -20,7 +20,7 @@ import tempfile
 import uuid
 from datetime import date, datetime, timedelta
 
-VERSION = "0.4.0"
+VERSION = "0.5.0"
 
 ESTADOS = ["entrada", "propuesto", "aprobado", "programado",
            "publicado", "archivado", "fallido"]
@@ -342,7 +342,7 @@ def cmd_pub_nueva(raiz, a):
         "titulo": a.titulo or "", "texto_pantalla": a.texto_en_pantalla or "", "caption": a.caption or "", "hashtags": lista(a.hashtags),
         "fecha_sugerida": validar_fecha(a.fecha_sugerida, "fecha_sugerida") if a.fecha_sugerida else "",
         "fecha_programada": "", "programador": a.programador or "", "programador_id": "",
-        "post_id": "", "aprobado_en": "", "publicado_en": "", "metricas": {},
+        "post_id": "", "calendario_evento_id": "", "aprobado_en": "", "publicado_en": "", "metricas": {},
         "historial": [],
     }
     anotar(datos, "creada en entrada")
@@ -351,7 +351,7 @@ def cmd_pub_nueva(raiz, a):
 
 
 CAMPOS_EDITABLES = {"formato", "titulo", "texto_pantalla", "caption", "hashtags", "fecha_sugerida", "fecha_programada",
-                    "programador", "programador_id", "post_id"}
+                    "programador", "programador_id", "post_id", "calendario_evento_id"}
 
 
 def cmd_pub_editar(raiz, a):
@@ -541,6 +541,25 @@ def cmd_validar(raiz, a):
                     avisos.append(f"{et}: la fecha sugerida ({d['fecha_sugerida'][:10]}) ya pasó; replanifica")
             except ValueError:
                 pass
+    pub_ids = {d.get("id") for _, d, _ in todas_pubs(raiz)}
+    cerca = leer_plazo(raiz, "aviso_espacio_dias", AVISO_ESPACIO_DIAS)
+    for _, d, _ in todos_espacios(raiz):
+        et = f"espacio {d.get('id', '?')[:8]} ({d.get('titulo', '')})"
+        if d.get("estado") not in ESPACIO_ESTADOS:
+            problemas.append(f"{et}: estado inválido {d.get('estado')!r}")
+            continue
+        if d["estado"] == "cubierto" and d.get("pub_id") not in pub_ids:
+            problemas.append(f"{et}: cubierto por {d.get('pub_id')!r}, que no existe")
+        if d["estado"] == "abierto":
+            try:
+                faltan = (datetime.fromisoformat(d["fecha"]).date() - ahora).days
+            except (ValueError, KeyError):
+                problemas.append(f"{et}: fecha inválida {d.get('fecha')!r}")
+                continue
+            if faltan < 0:
+                avisos.append(f"{et}: la fecha ({d['fecha'][:10]}) ya pasó sin material; cancélalo o muévelo")
+            elif faltan <= cerca:
+                avisos.append(f"{et}: faltan {faltan} días y sigue sin material")
     if avisos:
         print(f"{len(avisos)} aviso(s):")
         for x in avisos:
@@ -661,6 +680,213 @@ def cmd_evento_estado(raiz, a):
     datos["estado"] = a.estado
     escribir_ficha(ruta, datos, cuerpo)
     print(f"{datos['id']} -> {a.estado}")
+
+
+# ---------- espacios (lo planificado que aún no tiene publicación) ----------
+
+ESPACIO_ESTADOS = ["abierto", "cubierto", "cancelado"]
+AVISO_ESPACIO_DIAS = 3
+CAMPOS_ESPACIO = {"fecha", "red", "formato", "titulo", "nota", "calendario_evento_id"}
+
+
+def dir_espacios(raiz):
+    return os.path.join(raiz, "espacios")
+
+
+def todos_espacios(raiz):
+    d = dir_espacios(raiz)
+    if not os.path.isdir(d):
+        return []
+    return [(os.path.join(d, n), *leer_ficha(os.path.join(d, n))) for n in sorted(os.listdir(d)) if n.endswith(".md")]
+
+
+def cargar_espacio(raiz, ref):
+    eid = resolver(dir_espacios(raiz), ref, "espacio", "espacios")
+    ruta = os.path.join(dir_espacios(raiz), eid + ".md")
+    datos, cuerpo = leer_ficha(ruta)
+    return ruta, datos, cuerpo
+
+
+def validar_red(red):
+    red = red.lower()
+    if not re.fullmatch(r"[a-z0-9_]+", red):
+        raise Error("red inválida (usa minúsculas, ej. instagram)")
+    return red
+
+
+def cmd_espacio_nuevo(raiz, a):
+    validar_fecha(a.fecha, "fecha")
+    idea_id = resolver(dir_ideas(raiz), a.idea, "idea", "ideas") if a.idea else ""
+    evento_id = resolver(dir_eventos(raiz), a.evento, "evento", "eventos") if a.evento else ""
+    eid = str(uuid.uuid4())
+    datos = {"id": eid, "fecha": a.fecha, "red": validar_red(a.red), "formato": a.formato, "titulo": a.titulo,
+             "idea_id": idea_id, "evento_id": evento_id, "nota": a.nota or "", "estado": "abierto",
+             "pub_id": "", "calendario_evento_id": "", "creado": hoy().isoformat(), "historial": []}
+    anotar(datos, "creado abierto")
+    escribir_ficha(os.path.join(dir_espacios(raiz), eid + ".md"), datos)
+    print(eid)
+
+
+def cmd_espacio_listar(raiz, a):
+    ahora = hoy()
+    filas = []
+    for _, d, _ in todos_espacios(raiz):
+        if a.estado and d["estado"] != a.estado:
+            continue
+        if not a.todos and not a.estado and d["estado"] != "abierto":
+            continue
+        if a.dias is not None and (datetime.fromisoformat(d["fecha"]).date() - ahora).days > a.dias:
+            continue
+        filas.append(d)
+    filas.sort(key=lambda d: (d["fecha"], d["id"]))
+    if a.json:
+        print(json.dumps(filas, ensure_ascii=False, indent=2))
+        return
+    if not filas:
+        print("(sin espacios)")
+    for d in filas:
+        extra = f" · cubierto por {d['pub_id']}" if d.get("pub_id") else ""
+        print(f"{d['id'][:8]}  {d['fecha']:<16} {d['estado']:<9} {d['red']:<10} {d['formato']:<9} {d['titulo']}{extra}")
+
+
+def cmd_espacio_editar(raiz, a):
+    ruta, datos, cuerpo = cargar_espacio(raiz, a.espacio)
+    cambios = []
+    for campo in sorted(CAMPOS_ESPACIO):
+        v = getattr(a, campo, None)
+        if v is None:
+            continue
+        if campo == "fecha":
+            validar_fecha(v, "fecha")
+        elif campo == "red":
+            v = validar_red(v)
+        elif campo == "formato" and v not in FORMATOS_PUB:
+            raise Error(f"formato debe ser uno de {FORMATOS_PUB}")
+        datos[campo] = v
+        cambios.append(campo)
+    if not cambios:
+        raise Error("No indicaste ningún campo para editar.")
+    anotar(datos, "editado: " + ", ".join(cambios))
+    escribir_ficha(ruta, datos, cuerpo)
+    print(f"{datos['id']} editado: {', '.join(cambios)}")
+
+
+def cmd_espacio_estado(raiz, a):
+    ruta, datos, cuerpo = cargar_espacio(raiz, a.espacio)
+    actual = datos["estado"]
+    if a.estado == actual:
+        raise Error(f"El espacio ya está {actual}.")
+    if actual == "cubierto" and a.estado == "cancelado":
+        raise Error(f"El espacio está cubierto por {datos['pub_id']}. Descúbrelo primero (espacio-estado ... abierto) "
+                    "o archiva la publicación.")
+    if actual == "cubierto":
+        anotar(datos, f"descubierto (era {datos['pub_id']})")
+        datos["pub_id"] = ""
+    datos["estado"] = a.estado
+    anotar(datos, f"{actual} -> {a.estado}" + (f" ({a.motivo})" if a.motivo else ""))
+    escribir_ficha(ruta, datos, cuerpo)
+    print(f"{datos['id']} -> {a.estado}")
+
+
+def cmd_espacio_cubrir(raiz, a):
+    ruta, datos, cuerpo = cargar_espacio(raiz, a.espacio)
+    pruta, pub, pcuerpo = cargar_pub(raiz, a.pub)
+    if datos["estado"] != "abierto":
+        raise Error(f"Solo se cubre un espacio abierto; este está {datos['estado']}.")
+    if pub["red"] != datos["red"]:
+        raise Error(f"La red no coincide: el espacio es de {datos['red']} y la publicación de {pub['red']}.")
+    for _, otro, _ in todos_espacios(raiz):
+        if otro["id"] != datos["id"] and otro.get("estado") == "cubierto" and otro.get("pub_id") == pub["id"]:
+            raise Error(f"La publicación {pub['id']} ya cubre el espacio {otro['id'][:8]}.")
+    if datos.get("calendario_evento_id") and not pub.get("calendario_evento_id"):
+        pub["calendario_evento_id"] = datos["calendario_evento_id"]
+        datos["calendario_evento_id"] = ""
+        anotar(pub, "recibe el evento del calendario del espacio " + datos["id"][:8])
+    if not pub.get("fecha_sugerida") and not pub.get("fecha_programada"):
+        pub["fecha_sugerida"] = datos["fecha"]
+        anotar(pub, "fecha sugerida tomada del espacio " + datos["id"][:8])
+    pub.setdefault("calendario_evento_id", "")
+    escribir_ficha(pruta, pub, pcuerpo)
+    datos["estado"], datos["pub_id"] = "cubierto", pub["id"]
+    anotar(datos, f"abierto -> cubierto por {pub['id']}")
+    escribir_ficha(ruta, datos, cuerpo)
+    print(f"{datos['id']} cubierto por {pub['id']}")
+
+
+# ---------- calendario ----------
+
+SIGLAS_RED = {"instagram": "IG", "tiktok": "TT", "facebook": "FB", "youtube": "YT"}
+
+
+def leer_zona(raiz):
+    with open(os.path.join(raiz, "config", "marca.yaml"), encoding="utf-8") as f:
+        m = re.search(r"^zona:\s*([^\s#]+)", f.read(), re.M)
+    return m.group(1).strip("'\"") if m else ""
+
+
+def titulo_evento(red, formato, titulo, estado):
+    base = f"[{SIGLAS_RED.get(red, red)}] {formato.capitalize()} · {titulo}"
+    return {"tentativo": "(tentativo) ", "publicado": "✓ "}.get(estado, "") + base
+
+
+def cmd_calendario_listar(raiz, a):
+    """Lo que debería estar en el calendario de la marca. No toca el calendario: lo hace la skill."""
+    ahora = hoy()
+    desde, hasta = ahora - timedelta(days=7), ahora + timedelta(days=a.dias)
+    eventos, cerrar = [], []
+
+    def en_ventana(fecha):
+        return desde <= datetime.fromisoformat(fecha).date() <= hasta
+
+    def agregar(tipo, d, fecha, estado, titulo, descripcion):
+        cid = d.get("calendario_evento_id") or ""
+        eventos.append({"tipo": tipo, "id": d["id"], "fecha": fecha, "todo_el_dia": len(fecha) == 10,
+                        "estado": estado, "titulo": titulo_evento(d["red"], d.get("formato", "video"), titulo, estado),
+                        "descripcion": descripcion, "calendario_evento_id": cid,
+                        "accion": "revisar" if cid else "crear"})
+
+    for _, d, _ in todos_espacios(raiz):
+        cid = d.get("calendario_evento_id")
+        if d["estado"] == "abierto":
+            if en_ventana(d["fecha"]) and datetime.fromisoformat(d["fecha"]).date() >= ahora:
+                desc = "Espacio planificado, todavía sin material." + (f"\n{d['nota']}" if d.get("nota") else "")
+                agregar("espacio", d, d["fecha"], "tentativo", d["titulo"], desc + f"\nespacio: {d['id']}")
+        elif cid:
+            cerrar.append({"tipo": "espacio", "id": d["id"], "motivo": d["estado"], "calendario_evento_id": cid})
+
+    for _, d, _ in todas_pubs(raiz):
+        cid = d.get("calendario_evento_id")
+        if d["estado"] in ("archivado", "fallido"):
+            if cid:
+                cerrar.append({"tipo": "publicacion", "id": d["id"], "motivo": d["estado"], "calendario_evento_id": cid})
+            continue
+        if d["estado"] in ("programado", "publicado"):
+            fecha, estado = d.get("fecha_programada"), "confirmado" if d["estado"] == "programado" else "publicado"
+        else:
+            fecha, estado = d.get("fecha_sugerida"), "tentativo"
+        if not fecha or not en_ventana(fecha):
+            continue
+        titulo = d.get("titulo") or desc_video(raiz, d["video_id"], 40)
+        desc = f"Estado: {d['estado']}"
+        if d.get("caption"):
+            desc += "\n" + (d["caption"] if len(d["caption"]) <= 200 else d["caption"][:199] + "…")
+        if d.get("post_id"):
+            desc += f"\n{d['post_id']}"
+        agregar("publicacion", d, fecha, estado, titulo, desc + f"\nficha: {d['id']}")
+
+    eventos.sort(key=lambda x: (x["fecha"], x["id"]))
+    res = {"zona": leer_zona(raiz), "desde": desde.isoformat(), "hasta": hasta.isoformat(),
+           "eventos": eventos, "cerrar": cerrar}
+    if a.json:
+        print(json.dumps(res, ensure_ascii=False, indent=2))
+        return
+    if not eventos and not cerrar:
+        print("(nada para el calendario)")
+        return
+    for x in eventos:
+        print(f"{x['accion']:<8} {x['fecha']:<16} {x['titulo']}")
+    for x in cerrar:
+        print(f"cerrar   {x['id'][:8]} ({x['motivo']})")
 
 
 # ---------- consultas (el KPI de la marca) ----------
@@ -1091,6 +1317,45 @@ def construir_parser():
     s.add_argument("evento")
     s.add_argument("estado", choices=["activo", "cancelado"])
     s.set_defaults(fn=cmd_evento_estado)
+
+    s = sub.add_parser("espacio-nuevo", help="Reserva un espacio planificado que aún no tiene publicación")
+    s.add_argument("--fecha", required=True, help="AAAA-MM-DD o AAAA-MM-DDTHH:MM")
+    s.add_argument("--red", required=True)
+    s.add_argument("--formato", choices=FORMATOS_PUB, default="video")
+    s.add_argument("--titulo", required=True, help="título tentativo")
+    s.add_argument("--idea", help="idea de la que sale")
+    s.add_argument("--evento", help="evento al que acompaña")
+    s.add_argument("--nota")
+    s.set_defaults(fn=cmd_espacio_nuevo)
+
+    s = sub.add_parser("espacio-listar", help="Lista espacios (por defecto solo los abiertos)")
+    s.add_argument("--estado", choices=ESPACIO_ESTADOS)
+    s.add_argument("--dias", type=int, help="solo los de los próximos N días")
+    s.add_argument("--todos", action="store_true", help="incluye cubiertos y cancelados")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_espacio_listar)
+
+    s = sub.add_parser("espacio-editar", help="Edita fecha, red, formato, título, nota o evento del calendario")
+    s.add_argument("espacio")
+    for c in sorted(CAMPOS_ESPACIO):
+        s.add_argument("--" + c.replace("_", "-"), dest=c)
+    s.set_defaults(fn=cmd_espacio_editar)
+
+    s = sub.add_parser("espacio-estado", help="Abre, reabre (descubre) o cancela un espacio")
+    s.add_argument("espacio")
+    s.add_argument("estado", choices=["abierto", "cancelado"])
+    s.add_argument("--motivo")
+    s.set_defaults(fn=cmd_espacio_estado)
+
+    s = sub.add_parser("espacio-cubrir", help="Asocia una publicación a un espacio y le pasa su evento del calendario")
+    s.add_argument("espacio")
+    s.add_argument("pub")
+    s.set_defaults(fn=cmd_espacio_cubrir)
+
+    s = sub.add_parser("calendario-listar", help="Qué debería estar en el calendario de la marca y qué hay que cerrar")
+    s.add_argument("--dias", type=int, default=30, help="hasta cuántos días adelante (por defecto 30)")
+    s.add_argument("--json", action="store_true")
+    s.set_defaults(fn=cmd_calendario_listar)
 
     s = sub.add_parser("consulta-registrar", help="Anota una consulta recibida (el KPI)")
     s.add_argument("--canal", required=True, help="whatsapp, llamada, instagram…")

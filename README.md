@@ -12,7 +12,6 @@ Primer caso de uso: la banda "tamakun y sus muchachos". Segundo caso (para proba
 |---|---|
 | `skills/` | Una carpeta por skill, cada una con su `SKILL.md` |
 | `docs/diseno.md` | Decisiones de diseño, modelo de datos, estados y modos de publicación |
-| `docs/pendientes.md` | Lo que falta construir y verificar |
 | `.claude-plugin/` | `plugin.json` (el plugin) y `marketplace.json` (el catálogo que se agrega con `/plugin marketplace add`) |
 | `docs/instalar-y-usar.md` | Instalación, actualización y paso a paso para iniciar una marca |
 | `tools/instalar-skills.ps1` | Solo para desarrollo: enlaza las skills en `%USERPROFILE%\.claude\skills` (Windows) |

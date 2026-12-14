@@ -15,6 +15,8 @@
 ## Modelo de datos
 - Ficha de video: id, descripción, idea central, origen, ruta o URL de Drive, compromiso o evento, atributos definidos por la marca (`config/atributos.json`; una banda registra música, una inmobiliaria registra permisos de personas y datos verificados), aptitud firmada.
 - Publicación (una por video y red): video_id, red, estado, caption, hashtags, fecha sugerida, fecha programada, programador_id, post_id, métricas.
+- Espacio (lo planificado que aún no tiene publicación): fecha, red, formato, título tentativo, idea o evento de origen, estado (abierto, cubierto, cancelado), pub_id, calendario_evento_id. Al cubrirlo, la publicación hereda su evento del calendario.
+- Calendario (opcional, por marca en `marca.yaml`): `calendario-listar` dice qué eventos deben existir y cuáles cerrar; la skill propone el lote y la persona lo aprueba. El calendario nunca manda sobre la ficha.
 - Estados: entrada, propuesto, aprobado, programado, publicado, archivado, fallido.
 - Aprobado vence a los 15 días (cuenta solo hasta programado) y vuelve a propuesto.
 - No se llega a programado sin fecha y sin referencia al video.

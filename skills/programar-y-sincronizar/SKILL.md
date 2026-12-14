@@ -1,6 +1,6 @@
 ---
 name: programar-y-sincronizar
-description: Programa las publicaciones aprobadas según el modo de cada red (zernio, chrome o manual) y sincroniza el estado real con las fichas. Usar cuando hay publicaciones aprobadas o al revisar qué salió.
+description: Programa las publicaciones aprobadas según el modo de cada red (zernio, chrome o manual), sincroniza el estado real con las fichas y lleva lo planificado al calendario de la marca. Usar cuando hay publicaciones aprobadas, al revisar qué salió o al actualizar el calendario.
 ---
 
 # programar-y-sincronizar
@@ -61,6 +61,10 @@ Aplica solo lo confirmado:
 - Publicada → `pub-editar ID --post-id ID_O_URL` y `pub-estado ID publicado`. Si no hay enlace (por ejemplo en modo manual), `pub-estado ID publicado --motivo "NOMBRE confirmó que salió"`: el script no acepta `publicado` sin una de las dos cosas.
 - Fallida → `pub-estado ID fallido --motivo "..."` y cuenta qué pasó y qué opciones hay (reintentar, cambiar de modo, corregir el video).
 - Diferencias (fecha cambiada, eliminada desde el panel): reporta y pregunta. Nunca sobrescribas la ficha ni el programador en silencio. Quien programa manda sobre su fecha; la ficha manda hasta aprobado.
+
+## Calendario
+
+Si `config/marca.yaml` tiene un bloque `calendario`, después de programar o sincronizar ofrece llevar los cambios al calendario de la marca. También se puede pedir solo esto. Sigue `references/calendario.md` (junto a este archivo): `python tools/redes.py calendario-listar --json` dice qué debe estar y qué cerrar, la persona aprueba el lote y solo entonces se crean, cambian o borran eventos.
 
 ## Reglas
 

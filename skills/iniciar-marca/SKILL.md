@@ -86,9 +86,12 @@ redes:
   facebook:  { handle: "", programador: zernio }
   youtube:   { handle: "", programador: manual }
 lectura: { instagram: manual, facebook: manual, youtube: manual, tiktok: manual }   # se define en la Ronda 8c
+calendario: { proveedor: google, id: "", nombre: "Redes · <marca>" }   # opcional
 ```
 
 Si un modo cambia después, se edita esa línea y no hay que rehacer nada más.
+
+Calendario (opcional): pregunta si quieren ver lo planificado y lo programado en un calendario. Sugiere uno dedicado a la marca ("Redes · <marca>"), pero lo decide la persona: puede ser su calendario principal (`id: primary`). Hoy funciona con Google Calendar. El conector no crea calendarios: si quiere uno dedicado, pídele que lo cree en Google Calendar y guarda su id (búscalo con `list_calendars`). Si no lo quiere o el conector no está, omite el bloque `calendario`; se puede agregar después. Detalles en `../programar-y-sincronizar/references/calendario.md`.
 
 ## Ronda 6 · Pilares de contenido
 
@@ -153,7 +156,7 @@ Si no termina la conexión en esta sesión, anótalo en `pendientes-de-config.md
 
 ## Ronda 9 · Plazos
 
-No la hagas una entrevista. Presenta lo normal en una frase ("usaremos lo normal: planificar los lunes, mirar dos semanas, que una publicación aprobada caduque a los 15 días...") y pregunta una sola vez: "¿lo dejamos así o quieres cambiar algo?". Si la marca publica sola, ajusta el mínimo de publicaciones a algo realista según lo que contó. Guarda en `config/plazos.yaml` con exactamente estas claves (el script lee `vencimiento_aprobado_dias`, `poda_ideas_dias`, `archivo_publicaciones_dias`, `purga_interacciones_dias` y `topes`; las demás las usan las skills de planificación):
+No la hagas una entrevista. Presenta lo normal en una frase ("usaremos lo normal: planificar los lunes, mirar dos semanas, que una publicación aprobada caduque a los 15 días...") y pregunta una sola vez: "¿lo dejamos así o quieres cambiar algo?". Si la marca publica sola, ajusta el mínimo de publicaciones a algo realista según lo que contó. Guarda en `config/plazos.yaml` con exactamente estas claves (el script lee `vencimiento_aprobado_dias`, `poda_ideas_dias`, `archivo_publicaciones_dias`, `purga_interacciones_dias`, `aviso_espacio_dias` y `topes`; las demás las usan las skills de planificación):
 
 | Clave | Defecto | Qué significa |
 |---|---|---|
@@ -164,6 +167,7 @@ No la hagas una entrevista. Presenta lo normal en una frase ("usaremos lo normal
 | `archivo_publicaciones_dias` | 90 | publicaciones viejas se archivan |
 | `purga_interacciones_dias` | 30 | comentarios y mensajes viejos se revisan |
 | `minimo_publicaciones_semana` | 3 | mínimo semanal |
+| `aviso_espacio_dias` | 3 | `validar` avisa de un espacio planificado que sigue sin material a esta distancia o menos |
 | `topes` | 10 ideas, 10 pendientes, 10 aprendizajes, 15 referencias | límites de listas; escríbelo en una sola línea: `topes: { ideas: 10, pendientes: 10, aprendizajes: 10, referencias: 15 }` |
 | `bandeja_veces_semana` | 2 o 3 | cada cuánto se revisan comentarios y mensajes |
 | `rutina_mensual` | primera semana | cuándo se hace el repaso mensual |
@@ -185,7 +189,7 @@ Crea:
   marca/                # identidad, kpi, audiencia, voz, pilares, aptitud, nunca-se-publica, guia-visual
   videos/               # una ficha .md por video (cabecera YAML)
   publicaciones/        # una ficha por video y red
-  ideas/  eventos/  historias/  planes/  referencias/  campanas/  seguimiento/
+  ideas/  eventos/  espacios/  historias/  planes/  referencias/  campanas/  seguimiento/
   assets/               # logos/, referencias/, piezas/ (ligeras); tipografías solo por nombre
   tools/redes.py        # copia de scripts/redes.py de esta skill
   pendientes-de-config.md
