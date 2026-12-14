@@ -53,4 +53,4 @@ python tools/redes.py aviso-ideas ID [ID...]            # vista previa
 python tools/redes.py aviso-ideas ID [ID...] --enviar
 ```
 
-Manda título, formato, gancho, resumen y el cuerpo de cada idea. Solo con aprobación explícita: muestra la vista previa, revisa que nada choque con `marca/nunca-se-publica.md` y envía cuando la persona diga que sí.
+Manda, por idea: título, tipo y duración (reel, historia, video largo...), de qué trata, gancho, desarrollo, remate, qué grabar, borrador del texto y notas. Solo con aprobación explícita: muestra la vista previa, revisa que nada choque con `marca/nunca-se-publica.md` y envía cuando la persona diga que sí.

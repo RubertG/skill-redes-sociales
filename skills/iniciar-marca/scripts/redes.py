@@ -46,6 +46,16 @@ IDEA_TRANS = {
 }
 IDEA_FORMATOS = ["video", "historia", "foto", "carrusel", "otro"]
 IDEA_ORIGENES = ["nicho", "propia", "evento", "bandeja", "otro"]
+# tipo concreto de pieza -> (formato general, nombre para mostrar)
+IDEA_TIPOS = {
+    "reel": ("video", "Reel"), "short": ("video", "Short"), "video_corto": ("video", "Video corto"),
+    "video_largo": ("video", "Video largo"), "historia": ("historia", "Historia"),
+    "carrusel": ("carrusel", "Carrusel"), "foto": ("foto", "Foto"), "otro": ("otro", "Otro"),
+}
+# campo de la ficha -> opción del CLI
+IDEA_DETALLE = {"tipo": "tipo", "duracion": "duracion", "descripcion": "descripcion", "desarrollo": "desarrollo",
+                "remate": "remate", "que_grabar": "que_grabar", "texto_borrador": "texto"}
+IDEA_PARA_ELEGIR = ["tipo", "descripcion", "gancho"]
 CSV_CAB = ["fecha", "canal", "tipo", "de_donde_vino", "publicacion", "nota"]
 PROGRAMADORES = {"zernio", "chrome", "manual", "otro-mcp"}
 VENCIMIENTO_DEFECTO = 15
@@ -595,13 +605,34 @@ def cmd_idea_nueva(raiz, a):
     if len(vivas) >= tope:
         raise Error(f"Ya hay {len(vivas)} ideas vivas (tope {tope}). Elige, convierte o poda alguna antes (poda-listar).")
     iid = str(uuid.uuid4())
+    formato = a.formato or (IDEA_TIPOS[a.tipo][0] if a.tipo else "video")
     datos = {
-        "id": iid, "titulo": a.titulo, "formato": a.formato, "origen": a.origen, "pilar": a.pilar or "",
+        "id": iid, "titulo": a.titulo, "formato": formato, "origen": a.origen, "pilar": a.pilar or "",
         "referencia_url": a.referencia_url or "", "gancho": a.gancho or "", "resumen": a.resumen or "",
+        **{campo: getattr(a, opcion) or "" for campo, opcion in IDEA_DETALLE.items()},
         "estado": "nueva", "creada": hoy().isoformat(), "video_id": "",
     }
     escribir_ficha(os.path.join(dir_ideas(raiz), iid + ".md"), datos)
     print(iid)
+
+
+IDEA_EDITABLES = {"titulo": "titulo", "formato": "formato", "pilar": "pilar", "referencia_url": "referencia_url",
+                  "gancho": "gancho", "resumen": "resumen", **IDEA_DETALLE}
+
+
+def cmd_idea_editar(raiz, a):
+    iid = resolver(dir_ideas(raiz), a.idea, "idea", "ideas")
+    ruta = os.path.join(dir_ideas(raiz), iid + ".md")
+    datos, cuerpo = leer_ficha(ruta)
+    cambios = sorted(campo for campo, opcion in IDEA_EDITABLES.items() if getattr(a, opcion) is not None)
+    if not cambios:
+        raise Error("No indicaste ningún campo para editar.")
+    for campo in cambios:
+        datos[campo] = getattr(a, IDEA_EDITABLES[campo])
+    if a.tipo and a.formato is None:
+        datos["formato"] = IDEA_TIPOS[a.tipo][0]
+    escribir_ficha(ruta, datos, cuerpo)
+    print(f"{datos['id']} editada: {', '.join(cambios)}")
 
 
 def cmd_idea_listar(raiz, a):
@@ -612,7 +643,7 @@ def cmd_idea_listar(raiz, a):
     if not filas:
         print("(sin ideas)")
     for d in filas:
-        print(f"{d['id'][:8]}  {d['estado']:<10} {d['formato']:<9} {d['origen']:<7} {d['creada']}  {d['titulo']}")
+        print(f"{d['id'][:8]}  {d['estado']:<10} {d.get('tipo') or d['formato']:<11} {d['origen']:<7} {d['creada']}  {d['titulo']}")
 
 
 def cmd_idea_estado(raiz, a):
@@ -626,6 +657,11 @@ def cmd_idea_estado(raiz, a):
         if not a.video:
             raise Error("Para marcar convertida indica el video con --video.")
         datos["video_id"] = cargar_video(raiz, a.video)[1]["id"]
+    if a.estado == "elegida":
+        faltan = [c for c in IDEA_PARA_ELEGIR if not datos.get(c)]
+        if faltan:
+            raise Error("Para elegir una idea tiene que estar lista para producir; falta: " + ", ".join(faltan) +
+                        ". Complétala con idea-editar " + " ".join("--" + c for c in faltan) + ".")
     datos["estado"] = a.estado
     escribir_ficha(ruta, datos, cuerpo)
     print(f"{datos['id']} -> {a.estado}")
@@ -1079,11 +1115,13 @@ def cmd_aviso_ideas(raiz, a):
         ideas.append(leer_ficha(os.path.join(dir_ideas(raiz), iid + ".md")))
     bloques = []
     for d, cuerpo in ideas:
-        partes = [f"*{d['titulo']}* ({d.get('formato', '')})"]
-        if d.get("gancho"):
-            partes.append(f"Gancho: {d['gancho']}")
-        if d.get("resumen"):
-            partes.append(d["resumen"])
+        tipo = IDEA_TIPOS.get(d.get("tipo"), (None, d.get("formato", "").capitalize()))[1]
+        partes = [f"*{d['titulo']}*", "Tipo: " + tipo + (f" · {d['duracion']}" if d.get("duracion") else "")]
+        for campo, etiqueta in [("descripcion", "De qué trata"), ("gancho", "Gancho"), ("desarrollo", "Desarrollo"),
+                                ("remate", "Remate"), ("que_grabar", "Qué grabar"), ("texto_borrador", "Texto"),
+                                ("resumen", "Notas")]:
+            if d.get(campo):
+                partes.append(f"{etiqueta}: {d[campo]}")
         if cuerpo.strip():
             partes.append(cuerpo.strip())
         bloques.append("\n".join(partes))
@@ -1485,13 +1523,29 @@ def construir_parser():
 
     s = sub.add_parser("idea-nueva", help="Guarda una idea (respeta el tope de ideas vivas)")
     s.add_argument("--titulo", required=True)
-    s.add_argument("--formato", choices=IDEA_FORMATOS, default="video")
     s.add_argument("--origen", choices=IDEA_ORIGENES, required=True)
-    s.add_argument("--pilar")
-    s.add_argument("--referencia-url")
-    s.add_argument("--gancho")
-    s.add_argument("--resumen")
+
+    def campos_idea(s):
+        s.add_argument("--formato", choices=IDEA_FORMATOS, help="formato general; si falta, sale de --tipo")
+        s.add_argument("--tipo", choices=sorted(IDEA_TIPOS), help="pieza concreta: reel, historia, video_largo...")
+        s.add_argument("--duracion", help='ej. "15 s" o "8 imágenes"')
+        s.add_argument("--descripcion", help="de qué trata el contenido")
+        s.add_argument("--gancho")
+        s.add_argument("--desarrollo")
+        s.add_argument("--remate")
+        s.add_argument("--que-grabar")
+        s.add_argument("--texto", help="borrador del texto de la publicación")
+        s.add_argument("--pilar")
+        s.add_argument("--referencia-url")
+        s.add_argument("--resumen")
+    campos_idea(s)
     s.set_defaults(fn=cmd_idea_nueva)
+
+    s = sub.add_parser("idea-editar", help="Completa o corrige los campos de una idea")
+    s.add_argument("idea")
+    s.add_argument("--titulo")
+    campos_idea(s)
+    s.set_defaults(fn=cmd_idea_editar)
 
     s = sub.add_parser("idea-listar", help="Lista ideas (por defecto solo las vivas)")
     s.add_argument("--estado", choices=IDEA_ESTADOS)

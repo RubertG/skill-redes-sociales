@@ -377,10 +377,13 @@ class TestIdeas(Base):
         args = ["idea-nueva", "--titulo", titulo, "--origen", kw.get("origen", "propia")]
         return self.run_cli(*args)
 
+    COMPLETA = ["--tipo", "reel", "--descripcion", "La bailarina enseña el paso básico", "--gancho", "Nadie te enseña esto"]
+
     def test_crear_listar_y_cambiar_estado(self):
         code, iid, _ = self.idea()
         self.assertEqual(code, 0)
         self.assertIn("Gancho", self.run_cli("idea-listar")[1])
+        self.assertEqual(self.run_cli("idea-editar", iid[:8], *self.COMPLETA)[0], 0)
         self.assertEqual(self.run_cli("idea-estado", iid[:8], "elegida")[0], 0)
         self.assertEqual(self.run_cli("idea-estado", iid[:8], "archivada")[0], 0)
         code, _, err = self.run_cli("idea-estado", iid[:8], "nueva")
@@ -411,6 +414,53 @@ class TestIdeas(Base):
     def test_origen_invalido(self):
         code, _, _ = self.run_cli("idea-nueva", "--titulo", "x", "--origen", "inventado")
         self.assertNotEqual(code, 0)
+
+    def ficha_idea(self, iid):
+        return redes.leer_ficha(os.path.join(self.raiz, "ideas", iid + ".md"))[0]
+
+    def test_idea_completa_guarda_todo_y_deriva_formato(self):
+        code, iid, _ = self.run_cli("idea-nueva", "--titulo", "Paso básico", "--origen", "propia", *self.COMPLETA,
+                                    "--duracion", "15 s", "--desarrollo", "3-8 s: lento; 8-13 s: a ritmo",
+                                    "--remate", "Guárdalo y practícalo", "--que-grabar", "Sala de ensayo, 10 min",
+                                    "--texto", "¿Lo intentas? Escríbenos")
+        self.assertEqual(code, 0)
+        d = self.ficha_idea(iid)
+        self.assertEqual(d["tipo"], "reel")
+        self.assertEqual(d["formato"], "video")
+        self.assertEqual(d["descripcion"], "La bailarina enseña el paso básico")
+        self.assertEqual(d["duracion"], "15 s")
+        self.assertEqual(d["desarrollo"], "3-8 s: lento; 8-13 s: a ritmo")
+        self.assertEqual(d["remate"], "Guárdalo y practícalo")
+        self.assertEqual(d["que_grabar"], "Sala de ensayo, 10 min")
+        self.assertEqual(d["texto_borrador"], "¿Lo intentas? Escríbenos")
+        self.assertIn("reel", self.run_cli("idea-listar")[1])
+        _, hid, _ = self.run_cli("idea-nueva", "--titulo", "Previa", "--origen", "propia", "--tipo", "historia")
+        self.assertEqual(self.ficha_idea(hid)["formato"], "historia")
+        _, lid, _ = self.run_cli("idea-nueva", "--titulo", "Show", "--origen", "propia", "--tipo", "video_largo")
+        self.assertEqual(self.ficha_idea(lid)["formato"], "video")
+
+    def test_tipo_invalido(self):
+        code, _, _ = self.run_cli("idea-nueva", "--titulo", "x", "--origen", "propia", "--tipo", "pelicula")
+        self.assertNotEqual(code, 0)
+
+    def test_elegida_exige_tipo_descripcion_y_gancho(self):
+        _, iid, _ = self.run_cli("idea-nueva", "--titulo", "x", "--origen", "propia", "--gancho", "g")
+        code, _, err = self.run_cli("idea-estado", iid, "elegida")
+        self.assertEqual(code, 2)
+        self.assertIn("tipo", err)
+        self.assertIn("descripcion", err)
+        self.assertNotIn("gancho", err)
+        self.assertIn("idea-editar", err)
+        self.assertEqual(self.ficha_idea(iid)["estado"], "nueva")
+        self.assertEqual(self.run_cli("idea-estado", iid, "descartada")[0], 0)
+
+    def test_idea_editar(self):
+        _, iid, _ = self.idea()
+        code, out, _ = self.run_cli("idea-editar", iid[:8], "--tipo", "carrusel", "--que-grabar", "Fotos del ensayo")
+        self.assertEqual(code, 0)
+        d = self.ficha_idea(iid)
+        self.assertEqual((d["tipo"], d["formato"], d["que_grabar"]), ("carrusel", "carrusel", "Fotos del ensayo"))
+        self.assertEqual(self.run_cli("idea-editar", iid[:8])[0], 2)
 
 
 class TestEventos(Base):
@@ -571,7 +621,8 @@ class TestAjustesPrueba2(Base):
 
     def test_poda_incluye_elegidas_y_estancadas(self):
         self.escribir("config/plazos.yaml", "poda_ideas_dias: 30\n")
-        _, iid, _ = self.run_cli("idea-nueva", "--titulo", "Vieja elegida", "--origen", "propia")
+        _, iid, _ = self.run_cli("idea-nueva", "--titulo", "Vieja elegida", "--origen", "propia",
+                                 "--tipo", "reel", "--descripcion", "d", "--gancho", "g")
         self.run_cli("idea-estado", iid, "elegida")
         self.pub(self.video())
         os.environ["REDES_HOY"] = "2027-03-01"
@@ -989,10 +1040,15 @@ class TestWhatsapp(Base):
 
     def test_aviso_ideas(self):
         iid = self.idea()
+        self.run_cli("idea-editar", iid, "--tipo", "video_largo", "--duracion", "8 min",
+                     "--descripcion", "Ensayo completo comentado", "--que-grabar", "Sala, trípode")
         code, out, _ = self.run_cli("aviso-ideas", iid[:8])
         self.assertEqual(code, 0)
         self.assertIn("Paso básico en 15 s", out)
-        self.assertIn("Nadie te enseña esto", out)
+        self.assertIn("Gancho: Nadie te enseña esto", out)
+        self.assertIn("Tipo: Video largo · 8 min", out)
+        self.assertIn("De qué trata: Ensayo completo comentado", out)
+        self.assertIn("Qué grabar: Sala, trípode", out)
         code, _, err = self.enviar("aviso-ideas", iid, "--enviar")
         self.assertEqual(code, 2)
         self.assertIn("WhatsApp está desactivado", err)

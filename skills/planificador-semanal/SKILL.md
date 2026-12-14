@@ -20,7 +20,7 @@ En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
    - `python tools/redes.py video-listar --sin-publicar`
    - `python tools/redes.py evento-listar --dias <horizonte>`
    - `python tools/redes.py espacio-listar --dias <horizonte>` (lo ya reservado en planes anteriores que sigue sin material)
-   - `python tools/redes.py idea-listar`
+   - `python tools/redes.py idea-listar` (las elegidas traen tipo, duración y qué grabar: úsalos para el formato del espacio y para estimar cuándo hay que grabar)
    - `python tools/redes.py consulta-resumen --semanas 4` (si hay consultas registradas)
 2. Calcula el hueco: publicaciones ya programadas por semana frente al mínimo. Regla de conteo: cada publicación en cada red cuenta 1 (un video en 3 redes son 3), y las historias no cuentan para el mínimo. Marca los días sin nada.
 3. Propón el plan, un día por línea: qué se publica, en qué red y formato, a qué hora y de dónde sale el material (video existente, idea por grabar, evento). Prioriza: primero lo ya aprobado, luego lo propuesto, luego material sin usar, luego ideas elegidas. Ten en cuenta los eventos (antes, durante y después) y la hora que mejor ha rendido, si hay métricas. Las historias las trabaja el skill `historias`.
