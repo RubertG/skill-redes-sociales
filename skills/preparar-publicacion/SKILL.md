@@ -12,6 +12,7 @@ En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
 ## Pasos
 
 1. Identifica el video (`python tools/redes.py video-listar --sin-publicar` si la persona no dice cuál).
+   Si el video salió de una idea (`python tools/redes.py idea-listar --todas --json`, la que tiene ese `video_id`), parte de ella: su `tipo` dice si va como reel, historia o video largo, y su `gancho`, `remate` y `texto_borrador` son la base del caption y del texto en pantalla.
 2. Lee `marca/voz.md`, `marca/pilares.md`, `marca/nunca-se-publica.md`, `marca/kpi.md` y `config/marca.yaml` (redes activas y su modo).
 3. Para cada red activa propón un borrador propio, no el mismo texto copiado:
    - Caption en la voz de la marca, con la acción que sirve al KPI (por ejemplo un enlace `wa.me` si el KPI son consultas).

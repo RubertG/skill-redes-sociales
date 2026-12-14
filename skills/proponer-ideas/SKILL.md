@@ -39,12 +39,19 @@ Calidad: lo genérico no sirve. "Haz un detrás de cámaras" no es una idea; "gr
 
 ## Después
 
-1. La persona elige. Cada elegida: `idea-nueva --titulo ... --formato ... --origen propia|evento|nicho --pilar ... --resumen "gancho y pasos"`, y luego `idea-estado ID elegida`. `--formato` acepta `video`, `historia`, `foto`, `carrusel` u `otro`: reel, short y video van como `video`; imagen va como `foto`. Si el tipo exacto importa (por ejemplo, reel y no video largo), anótalo al inicio del resumen. Si viene de una semilla del nicho, guarda también la fuente y el gancho:
+1. La persona elige. Cada elegida se guarda **completa**, con todo lo que se propuso, para que quede lista para grabar y programar sin volver a la conversación:
    ```
-   python tools/redes.py idea-nueva --titulo "..." --formato video --origen nicho --pilar "..." --referencia-url URL --gancho "..." --resumen "desarrollo y remate"
-   ``` Si el tope de ideas vivas está lleno, no fuerces: propón qué descartar o convertir antes.
+   python tools/redes.py idea-nueva --titulo "..." --origen propia|evento|nicho --pilar "..." \
+     --tipo reel --duracion "15 s" --descripcion "de qué trata y qué se ve" \
+     --gancho "..." --desarrollo "3-8 s: ...; 8-13 s: ..." --remate "..." \
+     --que-grabar "dónde, con quién, material" --texto "borrador del texto de la publicación" \
+     [--referencia-url URL]
+   python tools/redes.py idea-estado ID elegida
+   ```
+   `--tipo` es la pieza concreta: `reel`, `short`, `video_corto`, `video_largo`, `historia`, `carrusel`, `foto` u `otro` (imagen va como `foto`); el formato general sale solo. `idea-estado ID elegida` se niega si faltan tipo, descripción o gancho: complétalos con `idea-editar ID --tipo ... --descripcion ... --gancho ...`. Si viene de una semilla del nicho, guarda la fuente con `--referencia-url`. Si el tope de ideas vivas está lleno, no fuerces: propón qué descartar o convertir antes.
 2. Las descartadas no se guardan; si la persona quiere recordarlas, guárdalas y márcalas `descartada`.
-3. Cuando el video esté grabado: `registrar-clip`, y al crear la ficha del video, `idea-estado ID convertida --video ID_DEL_VIDEO`.
+3. Si `config/marca.yaml` tiene `whatsapp` activo y la persona quiere las ideas en su WhatsApp: muestra `python tools/redes.py aviso-ideas ID...` (vista previa), revisa que nada choque con `nunca-se-publica.md` y, solo con su sí explícito, repite con `--enviar`. El mensaje lleva el tipo, la duración, de qué trata, el gancho, el desarrollo, el remate, qué grabar y el texto. Ver `../programar-y-sincronizar/references/whatsapp.md`.
+4. Cuando el video esté grabado: `registrar-clip`, y al crear la ficha del video, `idea-estado ID convertida --video ID_DEL_VIDEO`.
 
 ## Reglas
 
