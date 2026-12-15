@@ -31,11 +31,11 @@ En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
    python tools/redes.py espacio-cubrir ESPACIO ID-corto-instagram
    ```
    El `--programador` sale de `config/marca.yaml` para esa red. `ID-corto-instagram` es el formato que muestra `listar` (los primeros 8 caracteres del video, un guion y la red); también sirve el id largo que imprime `pub-nueva`.
-6. Pasar a `aprobado` solo cuando la persona lo diga de forma explícita:
+6. Aprobar lo hace la persona, no tú. Cuando diga que sí, pídele que corra en su propia terminal (no con `!` ni a través de ti):
    ```
    python tools/redes.py pub-estado ID-corto-instagram aprobado
    ```
-   Si el script rechaza el paso (por ejemplo, aptitud sin firmar), explica por qué y no lo fuerces.
+   El script le pide escribir `apruebo ID-corto-instagram`. Si lo corres tú, se niega porque no hay terminal: no intentes saltarte ese paso. Si el script rechaza el paso por otra razón (por ejemplo, aptitud sin firmar), explica por qué y no lo fuerces.
 7. Cierra con `python tools/redes.py listar` y di qué quedó aprobado y qué sigue en propuesto.
 
 ## Reglas

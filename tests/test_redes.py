@@ -22,12 +22,16 @@ class Base(unittest.TestCase):
              "opciones": ["propia", "adaptacion", "ajena", "sin_musica"],
              "avisos": {"ajena": "No se puede promocionar con música licenciada."}}]}))
         os.environ["REDES_HOY"] = "2026-12-01"
+        # La confirmación en terminal se prueba aparte (TestConfirmacionPersona).
+        self._confirmar = mock.patch.object(redes, "confirmar_persona")
+        self._confirmar.start()
 
     def escribir(self, rel, texto):
         with open(os.path.join(self.raiz, rel), "w", encoding="utf-8") as f:
             f.write(texto)
 
     def tearDown(self):
+        self._confirmar.stop()
         os.environ.pop("REDES_HOY", None)
         self.tmp.cleanup()
 
@@ -1106,6 +1110,122 @@ class TestWhatsapp(Base):
         for u in self.urls:
             texto = redes.urllib.parse.parse_qs(redes.urllib.parse.urlsplit(u).query)["text"][0]
             self.assertLessEqual(len(texto), redes.LIMITE_MENSAJE)
+
+
+class TestFechaReal(Base):
+    def preparar(self, prog="2026-11-28T19:00"):
+        pid = self.pub(self.video())
+        self.estado(pid, "propuesto")
+        self.estado(pid, "aprobado")
+        self.run_cli("pub-editar", pid, "--fecha-programada", prog, "--programador", "manual", "--post-id", "x")
+        self.estado(pid, "programado")
+        return pid
+
+    def test_guarda_fecha_real_y_desfase(self):
+        pid = self.preparar()
+        code, out, _ = self.run_cli("pub-estado", pid, "publicado", "--fecha", "2026-11-30T20:15")
+        self.assertEqual(code, 0)
+        f = self.ficha(pid)
+        self.assertEqual(f["publicado_en"], "2026-11-30T20:15")
+        self.assertEqual(f["desfase_dias"], 2)
+        self.assertIn("2 días después", out)
+        self.assertIn("2 días después", f["historial"][-1])
+
+    def test_a_tiempo_sin_aviso(self):
+        pid = self.preparar("2026-12-01T09:00")
+        code, out, _ = self.estado(pid, "publicado")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.ficha(pid)["desfase_dias"], 0)
+        self.assertNotIn("Aviso", out)
+
+    def test_antes_de_lo_programado(self):
+        pid = self.preparar("2026-12-03")
+        _, out, _ = self.estado(pid, "publicado")
+        self.assertIn("2 días antes", out)
+
+    def test_rechaza_fecha_futura_o_mala(self):
+        pid = self.preparar()
+        code, _, err = self.run_cli("pub-estado", pid, "publicado", "--fecha", "2026-12-02")
+        self.assertEqual(code, 2)
+        self.assertIn("futura", err)
+        code, _, _ = self.run_cli("pub-estado", pid, "publicado", "--fecha", "ayer")
+        self.assertEqual(code, 2)
+        self.assertEqual(self.ficha(pid)["estado"], "programado")
+
+    def test_fecha_solo_con_publicado(self):
+        pid = self.preparar()
+        code, _, err = self.run_cli("pub-estado", pid, "fallido", "--fecha", "2026-11-30")
+        self.assertEqual(code, 2)
+        self.assertIn("--fecha", err)
+
+
+class TestConfirmacionPersona(Base):
+    def setUp(self):
+        super().setUp()
+        self._confirmar.stop()
+        self._confirmar = mock.patch.object(redes, "confirmar_persona", redes.confirmar_persona)
+        self._confirmar.start()
+
+    def terminal(self, *respuestas):
+        return mock.patch.multiple(sys, stdin=mock.Mock(isatty=lambda: True)), \
+            mock.patch("builtins.input", side_effect=list(respuestas))
+
+    def con_terminal(self, respuestas, *args):
+        tty, entrada = self.terminal(*respuestas)
+        with tty, entrada:
+            return self.run_cli(*args)
+
+    def test_sin_terminal_no_firma_ni_aprueba(self):
+        code, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Ensayo", "--attr", "musica=propia")
+        code, _, err = self.run_cli("video-aptitud", vid, "--firmar", "--por", "Marta")
+        self.assertEqual(code, 2)
+        self.assertIn("su propia terminal", err)
+        self.assertEqual(redes.cargar_video(self.raiz, vid)[1]["aptitud"], "pendiente")
+
+    def test_firma_con_frase_correcta(self):
+        code, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Ensayo", "--attr", "musica=propia")
+        code, _, _ = self.con_terminal(["firmo " + vid[:8]], "video-aptitud", vid, "--firmar", "--por", "Marta")
+        self.assertEqual(code, 0)
+        self.assertEqual(redes.cargar_video(self.raiz, vid)[1]["aptitud"], "firmada")
+
+    def test_frase_incorrecta_no_aprueba(self):
+        code, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Ensayo", "--attr", "musica=propia")
+        self.con_terminal(["firmo " + vid[:8]], "video-aptitud", vid, "--firmar", "--por", "Marta")
+        pid = self.pub(vid)
+        self.estado(pid, "propuesto")
+        code, _, err = self.con_terminal(["si"], "pub-estado", pid, "aprobado")
+        self.assertEqual(code, 2)
+        self.assertIn("no coincide", err)
+        self.assertEqual(self.ficha(pid)["estado"], "propuesto")
+        corto = redes.id_corto(self.ficha(pid))
+        code, _, _ = self.con_terminal([f"  Apruebo   {corto} "], "pub-estado", pid, "aprobado")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.ficha(pid)["estado"], "aprobado")
+
+    def test_reprogramar_no_pide_frase(self):
+        code, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Ensayo", "--attr", "musica=propia")
+        self.con_terminal(["firmo " + vid[:8]], "video-aptitud", vid, "--firmar", "--por", "Marta")
+        pid = self.pub(vid)
+        self.estado(pid, "propuesto")
+        self.con_terminal([f"apruebo {redes.id_corto(self.ficha(pid))}"], "pub-estado", pid, "aprobado")
+        self.run_cli("pub-editar", pid, "--fecha-programada", "2026-12-05", "--programador", "manual")
+        self.estado(pid, "programado")
+        code, _, _ = self.run_cli("pub-estado", pid, "aprobado", "--motivo", "cambia la fecha")
+        self.assertEqual(code, 0)
+
+    def test_publicado_sin_enlace_pide_frase(self):
+        code, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Ensayo", "--attr", "musica=propia")
+        self.con_terminal(["firmo " + vid[:8]], "video-aptitud", vid, "--firmar", "--por", "Marta")
+        pid = self.pub(vid)
+        self.estado(pid, "propuesto")
+        corto = redes.id_corto(self.ficha(pid))
+        self.con_terminal([f"apruebo {corto}"], "pub-estado", pid, "aprobado")
+        self.run_cli("pub-editar", pid, "--fecha-programada", "2026-12-01", "--programador", "manual")
+        self.estado(pid, "programado")
+        code, _, _ = self.run_cli("pub-estado", pid, "publicado", "--motivo", "Marta confirmó")
+        self.assertEqual(code, 2)
+        code, _, _ = self.con_terminal([f"salio {corto}"], "pub-estado", pid, "publicado", "--motivo", "Marta confirmó")
+        self.assertEqual(code, 0)
 
 
 if __name__ == "__main__":

@@ -33,10 +33,11 @@ En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
    - Si Drive está conectado y el archivo es razonable en tamaño, ofrece subirlo por el MCP de Drive y guarda el enlace en la ficha. Si no está conectado, la persona no quiere, o es muy pesado, solo se guarda la ruta local.
    - Nunca metas el video en Git (el `.gitignore` ya lo excluye).
 7. Chequeo de aptitud: pide confirmar una por una solo las casillas de `marca/aptitud.md`. No repitas como casilla lo que ya respondió como atributo. Si algo no pasa, no firmes: anota por qué en la ficha y sugiere qué corregir.
-8. Si pasa todo, firma pasando el nombre de la persona (quien confirma es ella, no Claude):
+8. Si pasa todo, la firma la da la persona, no tú. Pídele que corra en su propia terminal (no con `!` ni a través de ti):
    ```
    python tools/redes.py video-aptitud ID --firmar --por "NOMBRE" --nota "qué se revisó"
    ```
+   El script le pide escribir `firmo ID` (los primeros 8 caracteres). Si lo corres tú, se niega porque no hay terminal: no intentes saltarte ese paso.
    Para retirar la firma: `video-aptitud ID` sin `--firmar`.
 9. Cierra con el id corto del video (los primeros 8 caracteres) y propone el siguiente paso: `preparar-publicacion`.
 
