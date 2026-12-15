@@ -58,7 +58,7 @@ Para cada publicación en `programado`, compara con la realidad según su modo:
 
 Aplica solo lo confirmado:
 
-- Publicada → `pub-editar ID --post-id ID_O_URL` y `pub-estado ID publicado`. Si no hay enlace (por ejemplo en modo manual), `pub-estado ID publicado --motivo "NOMBRE confirmó que salió"`: el script no acepta `publicado` sin una de las dos cosas.
+- Publicada → `pub-editar ID --post-id ID_O_URL` y `pub-estado ID publicado --fecha FECHA_REAL` (la fecha y hora en que salió, `AAAA-MM-DD` o `AAAA-MM-DDTHH:MM`; sin `--fecha` toma hoy). El script guarda la fecha real, la compara con la programada y avisa si salió antes o después: cuéntaselo a la persona. Si no hay enlace (por ejemplo en modo manual), la persona corre en su propia terminal `pub-estado ID publicado --fecha FECHA_REAL --motivo "NOMBRE confirmó que salió"` y escribe `salio ID`: el script no acepta `publicado` sin enlace ni sin esa confirmación.
 - Fallida → `pub-estado ID fallido --motivo "..."` y cuenta qué pasó y qué opciones hay (reintentar, cambiar de modo, corregir el video).
 - Diferencias (fecha cambiada, eliminada desde el panel): reporta y pregunta. Nunca sobrescribas la ficha ni el programador en silencio. Quien programa manda sobre su fecha; la ficha manda hasta aprobado.
 

@@ -22,7 +22,7 @@ import urllib.request
 import uuid
 from datetime import date, datetime, timedelta
 
-VERSION = "0.7.0"
+VERSION = "0.8.0"
 
 ESTADOS = ["entrada", "propuesto", "aprobado", "programado",
            "publicado", "archivado", "fallido"]
@@ -288,6 +288,25 @@ def anotar(datos, texto):
     datos.setdefault("historial", []).append(f"{hoy().isoformat()} {texto}")
 
 
+def confirmar_persona(frase, que):
+    """Pide a la persona que escriba `frase` en una terminal interactiva.
+
+    Claude ejecuta el script sin terminal (stdin no es un TTY), así que no puede
+    dar este paso por la persona. Es una barrera contra aprobaciones dadas por
+    error o en nombre de otro, no una firma criptográfica.
+    """
+    if not sys.stdin.isatty():
+        raise Error(f"{que} lo confirma la persona dueña de la marca, no Claude. "
+                    "Pídele que corra este mismo comando en su propia terminal y escriba la frase que se le pide.")
+    print(f"{que}. Para confirmar, escribe exactamente: {frase}", file=sys.stderr)
+    try:
+        escrito = input("> ")
+    except EOFError:
+        escrito = ""
+    if " ".join(escrito.split()).lower() != frase.lower():
+        raise Error("La frase no coincide; no se confirmó nada.")
+
+
 # ---------- comandos ----------
 
 def cmd_video_nuevo(raiz, a):
@@ -315,6 +334,7 @@ def cmd_video_aptitud(raiz, a):
         bloq = bloqueos(raiz, datos)
         if bloq:
             raise Error("No se puede firmar: " + ", ".join(bloq) + ". Corrige el video o cambia el atributo con video-atributo.")
+        confirmar_persona(f"firmo {datos['id'][:8]}", f"{a.por} firma que el video \"{datos.get('descripcion', '')}\" se puede publicar")
         datos["aptitud"], datos["aptitud_fecha"], datos["aptitud_por"] = "firmada", hoy().isoformat(), a.por
     else:
         datos["aptitud"], datos["aptitud_fecha"], datos["aptitud_por"] = "pendiente", "", ""
@@ -415,30 +435,66 @@ def comprobar_entrada(raiz, datos, destino, motivo=""):
             raise Error("No se puede programar sin indicar el programador (zernio, chrome, manual, otro-mcp).")
 
 
-def cambiar_estado(raiz, ruta, datos, cuerpo, destino, motivo="", verificar=True):
+def fecha_publicacion(txt):
+    """Fecha real en que salió la publicación: la indicada o hoy. No puede ser futura."""
+    if not txt:
+        return hoy().isoformat()
+    validar_fecha(txt, "fecha")
+    if datetime.fromisoformat(txt).date() > hoy():
+        raise Error(f"La fecha de publicación {txt} es futura: si aún no salió, sigue en programado.")
+    return txt
+
+
+def desfase_texto(dias, programada):
+    if dias == 0:
+        return ""
+    cuando = "después" if dias > 0 else "antes"
+    n = abs(dias)
+    return f"salió {n} día{'s' if n != 1 else ''} {cuando} de lo programado ({programada})"
+
+
+def cambiar_estado(raiz, ruta, datos, cuerpo, destino, motivo="", verificar=True, fecha=""):
+    """Cambia el estado. Devuelve un aviso (texto) si lo hay, o cadena vacía."""
     actual = datos["estado"]
     if destino not in ESTADOS:
         raise Error(f"Estado desconocido: {destino}")
     if destino not in TRANSICIONES[actual]:
         permitidos = ", ".join(sorted(TRANSICIONES[actual])) or "ninguno"
         raise Error(f"No se puede pasar de {actual} a {destino}. Desde {actual}: {permitidos}.")
+    if fecha and destino != "publicado":
+        raise Error("--fecha solo se usa al marcar publicado.")
     if verificar:
         comprobar_entrada(raiz, datos, destino, motivo)
+    publicado_en = fecha_publicacion(fecha) if destino == "publicado" else ""
+    if verificar and destino == "aprobado" and actual == "propuesto":
+        confirmar_persona(f"apruebo {id_corto(datos)}", f"Aprobar la publicación {id_corto(datos)} en {datos['red']}")
+    if verificar and destino == "publicado" and not datos.get("post_id"):
+        confirmar_persona(f"salio {id_corto(datos)}", f"Confirmar que {id_corto(datos)} ya salió en {datos['red']} (no hay enlace)")
+    aviso = ""
     datos["estado"] = destino
     if destino == "aprobado":
         datos["aprobado_en"] = hoy().isoformat()
     elif destino in ("propuesto", "entrada"):
         datos["aprobado_en"] = ""
     elif destino == "publicado":
-        datos["publicado_en"] = hoy().isoformat()
-    anotar(datos, f"{actual} -> {destino}" + (f" ({motivo})" if motivo else ""))
+        datos["publicado_en"] = publicado_en
+        programada = datos.get("fecha_programada", "")
+        if programada:
+            dias = (datetime.fromisoformat(publicado_en).date() - datetime.fromisoformat(programada).date()).days
+            datos["desfase_dias"] = dias
+            aviso = desfase_texto(dias, programada)
+    nota = "; ".join(x for x in (motivo, aviso) if x)
+    anotar(datos, f"{actual} -> {destino}" + (f" ({nota})" if nota else ""))
     escribir_ficha(ruta, datos, cuerpo)
+    return aviso
 
 
 def cmd_pub_estado(raiz, a):
     ruta, datos, cuerpo = cargar_pub(raiz, a.pub)
-    cambiar_estado(raiz, ruta, datos, cuerpo, a.estado, a.motivo or "")
-    print(f"{datos['id']} -> {a.estado}")
+    aviso = cambiar_estado(raiz, ruta, datos, cuerpo, a.estado, a.motivo or "", fecha=a.fecha or "")
+    print(f"{datos['id']} -> {a.estado}" + (f" ({datos['publicado_en']})" if a.estado == "publicado" else ""))
+    if aviso:
+        print(f"Aviso: {aviso}")
 
 
 def id_corto(d):
@@ -1501,6 +1557,7 @@ def construir_parser():
     s.add_argument("pub")
     s.add_argument("estado", choices=ESTADOS)
     s.add_argument("--motivo")
+    s.add_argument("--fecha", help="solo con publicado: fecha real en que salió (AAAA-MM-DD[THH:MM]); por defecto hoy")
     s.set_defaults(fn=cmd_pub_estado)
 
     s = sub.add_parser("listar", help="Lista publicaciones")

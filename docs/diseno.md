@@ -21,6 +21,8 @@
 - Aprobado vence a los 15 días (cuenta solo hasta programado) y vuelve a propuesto.
 - No se llega a programado sin fecha y sin referencia al video.
 - Dueño por etapa: la ficha hasta aprobado; el programador desde programado. La sincronización reporta diferencias y nunca sobrescribe en silencio.
+- Al marcar publicado se guarda la fecha real (`--fecha`, por defecto hoy; nunca futura) en `publicado_en` y el desfase en días contra `fecha_programada` en `desfase_dias`.
+- Confirmación de la persona: firmar la aptitud, aprobar (de propuesto a aprobado) y marcar publicado sin enlace exigen que la persona escriba una frase (`firmo ID`, `apruebo ID`, `salio ID`) en una terminal interactiva. Claude corre el script sin terminal, así que no puede dar ese paso por ella. Es una barrera contra aprobaciones por error o en nombre de otro, no una firma: quien controle la máquina podría simular una terminal.
 
 ## Modo de publicación por cuenta
 Cada cuenta elige el suyo, se pueden mezclar:
