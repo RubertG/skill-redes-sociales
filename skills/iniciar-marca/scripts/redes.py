@@ -24,7 +24,7 @@ import uuid
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 
-VERSION = "0.9.0"
+VERSION = "0.9.1"
 
 ESTADOS = ["entrada", "propuesto", "aprobado", "programado",
            "publicado", "archivado", "fallido"]
