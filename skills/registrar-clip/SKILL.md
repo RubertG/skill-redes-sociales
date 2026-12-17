@@ -40,7 +40,12 @@ En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
    El script le pide escribir `firmo ID` (los primeros 8 caracteres). Si lo corres tú, se niega porque no hay terminal: no intentes saltarte ese paso.
    También puede firmar en el panel (ficha del video, «Firmar aptitud»). Basta con una de las dos vías; si `video-listar` ya la muestra firmada, no la pidas de nuevo.
    Para retirar la firma: `video-aptitud ID` sin `--firmar`.
-9. Cierra con el id corto del video (los primeros 8 caracteres) y propone el siguiente paso: `preparar-publicacion`.
+9. Corregir datos: si después cambia la descripción, la idea central, el origen, la ruta del archivo, el enlace de Drive o el evento, edita la ficha existente; nunca crees otra:
+   ```
+   python tools/redes.py video-editar ID [--descripcion "..."] [--idea-central "..."] [--origen "..."] [--ruta-local RUTA] [--drive-url URL] [--evento ID]
+   ```
+   Queda anotado en el historial de la ficha y no reabre la aptitud (son datos internos). Solo cambiar un atributo con `video-atributo` la reabre. En el panel es «Editar video» en la ficha del video.
+10. Cierra con el id corto del video (los primeros 8 caracteres) y propone el siguiente paso: `preparar-publicacion`.
 
 ## Reglas
 

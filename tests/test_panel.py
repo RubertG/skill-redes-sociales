@@ -109,6 +109,16 @@ class TestAcciones(BasePanel):
         return panel.aplicar_accion(self.raiz, {"clase": "nueva", "id": "idea", "accion": "nueva_idea",
                                                 "version": "", "valores": valores})
 
+    def test_editar_video_desde_el_panel_no_reabre_la_aptitud(self):
+        vid = self.video_firmado()
+        r = self.accion("video", vid, "editar", descripcion="Descripción real", drive_url="https://drive.google.com/x")
+        self.assertIn("Video actualizado", r["mensaje"])
+        d = redes.leer_ficha(os.path.join(self.raiz, "videos", vid + ".md"))[0]
+        self.assertEqual(d["descripcion"], "Descripción real")
+        self.assertEqual(d["drive_url"], "https://drive.google.com/x")
+        self.assertEqual(d["aptitud"], "firmada")
+        self.assertEqual(len(d["historial"]), 1)
+
     def test_crear_idea_desde_el_panel(self):
         antes = self.tablero()["version"]
         r = self.crear(titulo="Atardecer en la cabaña", tipo="reel", gancho="Mira esto", origen="propia")

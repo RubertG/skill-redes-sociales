@@ -24,7 +24,7 @@ import uuid
 from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 
-VERSION = "0.9.1"
+VERSION = "0.9.2"
 
 ESTADOS = ["entrada", "propuesto", "aprobado", "programado",
            "publicado", "archivado", "fallido"]
@@ -372,6 +372,32 @@ def cmd_video_aptitud(raiz, a):
         cuerpo = (cuerpo + f"\nAptitud {hoy().isoformat()}: {a.nota}\n").lstrip("\n")
     escribir_ficha(ruta, datos, cuerpo)
     print(f"{datos['id']} aptitud={datos['aptitud']}")
+
+
+# Campos de texto del video que se corrigen con video-editar. No reabren la aptitud: son datos
+# internos (qué es el video y dónde está). Lo que sí la reabre es cambiar atributos (video-atributo).
+CAMPOS_VIDEO = ["descripcion", "idea_central", "origen", "ruta_local", "drive_url"]
+
+
+def cmd_video_editar(raiz, a):
+    ruta, datos, cuerpo = cargar_video(raiz, a.video)
+    cambios = []
+    for campo in CAMPOS_VIDEO:
+        v = getattr(a, campo, None)
+        if v is None:
+            continue
+        if campo == "descripcion" and not v.strip():
+            raise Error("La descripción no puede quedar vacía.")
+        datos[campo] = v
+        cambios.append(campo)
+    if a.evento is not None:
+        datos["evento_id"] = resolver(dir_eventos(raiz), a.evento, "evento", "eventos") if a.evento else ""
+        cambios.append("evento_id")
+    if not cambios:
+        raise Error("No indicaste ningún campo para editar.")
+    anotar(datos, "editado: " + ", ".join(cambios))
+    escribir_ficha(ruta, datos, cuerpo)
+    print(f"{datos['id']} editado: {', '.join(cambios)}")
 
 
 def cmd_video_atributo(raiz, a):
@@ -1571,6 +1597,14 @@ def construir_parser():
     s.add_argument("--por", help="quién confirma la aptitud (obligatorio al firmar)")
     s.add_argument("--nota")
     s.set_defaults(fn=cmd_video_aptitud)
+
+    s = sub.add_parser("video-editar", help="Corrige descripción, idea central, origen, ruta, Drive o evento de un video "
+                                            "(no reabre la aptitud)")
+    s.add_argument("video")
+    for c in CAMPOS_VIDEO:
+        s.add_argument("--" + c.replace("_", "-"), dest=c)
+    s.add_argument("--evento", help='id del evento; "" lo quita')
+    s.set_defaults(fn=cmd_video_editar)
 
     s = sub.add_parser("video-atributo", help="Cambia atributos de un video (reabre la aptitud si estaba firmada)")
     s.add_argument("video")

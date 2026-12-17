@@ -60,6 +60,7 @@ Un tablero en el navegador para ver todo lo planificado y moverlo entre estados:
 - **Por qué hay una llave:** al abrirse, el panel crea una llave de sesión que solo aparece en esa ventana y viaja en el enlace. Sin ella no se puede leer ni cambiar nada. Por eso Claude no puede abrirlo por ti ni aprobar en tu nombre.
 - **Aprobar una sola vez:** aprueba en el panel o en la terminal con Claude, donde prefieras. Las dos vías escriben la misma ficha y el panel muestra el cambio en unos segundos; no hace falta repetirlo en el otro lado.
 - **Agregar ideas:** botón **+** en la columna Idea. Pide título y, si los tienes, tipo, de qué trata y gancho; respeta el tope de ideas vivas. Las ideas que agregue Claude también aparecen solas en unos segundos, sin recargar.
+- **Corregir un video:** en la ficha de un video de la columna Grabada, «Editar video» cambia descripción, idea central, origen, ruta y enlace de Drive sin quitar la aptitud firmada. Desde Claude es `video-editar`.
 - **Colores:** toma los de `config/visual.json` (skill `identidad-visual`); sin ese archivo usa un tema neutro.
 
 ## Paso a paso: iniciar una marca nueva

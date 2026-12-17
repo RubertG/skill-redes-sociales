@@ -30,6 +30,7 @@
 - Confirmación: el panel aprueba, marca publicado sin enlace y firma la aptitud con la misma frase que la terminal. La barrera se mantiene porque el panel solo arranca con entrada y salida en una terminal interactiva, y toda la API exige una llave de sesión que solo se muestra en esa terminal y no se guarda en disco. Sigue siendo una barrera contra errores, no una firma.
 - Sin pasos duplicados: terminal y panel escriben la misma ficha. El panel consulta cada 2,5 s una huella de las fichas y se recarga si cambió. Si una ficha cambió mientras se miraba, la acción se rechaza (409) y la vista se recarga.
 - Seguridad: solo `127.0.0.1`, cabecera `Host` revisada, `Content-Security-Policy` sin scripts ni estilos en línea, y archivos estáticos limitados a `panel-web/`. Los textos de las fichas nunca se insertan como HTML.
+- Corregir un video (0.9.2): `video-editar` cambia descripción, idea central, origen, ruta, Drive y evento, y lo anota en el historial de la ficha. No reabre la aptitud firmada, porque son datos internos; solo `video-atributo` la reabre, porque los atributos deciden avisos y bloqueos. En el panel es «Editar video».
 - Tema: colores y tipografías de `config/visual.json`, con contraste mínimo 4,5:1 para texto y botones; si el color de la marca no lo alcanza, se oscurece.
 
 ## Modo de publicación por cuenta

@@ -299,9 +299,17 @@ def acciones_video(ctx, video):
         campo("hashtags", "Hashtags", "texto", "", False, ayuda="Separados por coma."),
         campo("fecha_sugerida", "Fecha sugerida", "fecha"),
     ], descripcion="Crea la publicación y la deja propuesta para aprobar.")
+    editar = accion("editar", "Editar video", None, [
+        campo("descripcion", "Descripción", "area", video.get("descripcion", ""), True),
+        campo("idea_central", "Idea central", "texto", video.get("idea_central", "")),
+        campo("origen", "Origen", "texto", video.get("origen", "")),
+        campo("ruta_local", "Ruta del archivo", "texto", video.get("ruta_local", "")),
+        campo("drive_url", "Enlace de Drive", "url", video.get("drive_url", "")),
+    ], descripcion="Corrige los datos del video. No cambia la aptitud firmada.")
     out = [crear]
     if video.get("aptitud") != "firmada":
         out.append(accion("firmar", "Firmar aptitud", None, campos_firma(video)))
+    out.append(editar)
     return out
 
 
@@ -556,6 +564,11 @@ def correr(raiz, clase, ficha_id, accion_id, valores):
         vid = ficha_id if clase == "video" else d["video_id"]
         avisos.append(firmar_si_hace_falta(raiz, vid, valores))
         return "Aptitud firmada.", avisos
+
+    if clase == "video" and accion_id == "editar":
+        avisos.append(editar_si_cambia(raiz, "video-editar", ficha_id, d, valores,
+                                       [(c, "--" + c.replace("_", "-")) for c in redes.CAMPOS_VIDEO]))
+        return "Video actualizado.", avisos
 
     if clase == "video" and accion_id == "crear_pub":
         args = ["pub-nueva", ficha_id, "--red", valor(valores, "red"), "--formato", valor(valores, "formato") or "video"]
