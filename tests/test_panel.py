@@ -350,3 +350,29 @@ class TestArranque(BasePanel):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestArchivosDelPanelEnGit(unittest.TestCase):
+    """Todo lo que index.html enlaza (link y script) tiene que viajar en el repo: si falta, el plugin
+    publicado abre el panel roto (pasó con css/tokens.css, ignorado por la regla `*token*`)."""
+
+    DINAMICAS = {"/tema.css"}  # las genera panel.py, no son archivos
+
+    def test_enlaces_de_index_estan_en_git(self):
+        import re
+        import subprocess
+        raiz_repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        web = os.path.join(os.path.dirname(os.path.abspath(panel.__file__)), "panel-web")
+        try:
+            r = subprocess.run(["git", "ls-files", "--", os.path.relpath(web, raiz_repo)], cwd=raiz_repo,
+                               capture_output=True, text=True, check=True)
+        except (OSError, subprocess.CalledProcessError):
+            self.skipTest("sin git: no se puede comprobar qué archivos viajan en el repo")
+        en_git = {os.path.normpath(os.path.join(raiz_repo, x)) for x in r.stdout.splitlines()}
+        with open(os.path.join(web, "index.html"), encoding="utf-8") as f:
+            html = f.read()
+        enlaces = re.findall(r'<link\b[^>]*\bhref="([^"]+)"', html) + re.findall(r'<script\b[^>]*\bsrc="([^"]+)"', html)
+        self.assertTrue(enlaces)
+        faltan = [e for e in enlaces if e.startswith("/") and e not in self.DINAMICAS
+                  and os.path.normpath(os.path.join(web, e.lstrip("/"))) not in en_git]
+        self.assertEqual(faltan, [], "index.html enlaza archivos que no están en git")

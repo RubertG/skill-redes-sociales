@@ -1,0 +1,92 @@
+/*
+ * Tokens del panel. Todo valor visual sale de aquí: ningún componente usa colores,
+ * tamaños o sombras sueltos. /tema.css (generado desde config/visual.json) solo
+ * sobrescribe las variables --marca-*, --acento-* y --fuente-*.
+ */
+:root {
+  /* Marca (valores neutros por defecto; /tema.css los reemplaza) */
+  --marca: #3d4b5c;
+  --marca-boton: #3d4b5c;
+  --marca-sobre: #ffffff;
+  --marca-tinta: #3d4b5c;
+  --marca-suave: #eceef0;
+  --marca-borde: #b1b7be;
+  --acento: #3d4b5c;
+  --acento-suave: #e9ebee;
+
+  /* Neutros */
+  --fondo: #f5f4f1;
+  --superficie: #ffffff;
+  --superficie-hundida: #efeee9;
+  --borde: #e2e0da;
+  --borde-fuerte: #cbc8c0;
+  --texto: #1d1f23;
+  --texto-suave: #5b5f66;
+  --texto-tenue: #6e727a;
+
+  /* Semánticos (contraste AA sobre su fondo suave) */
+  --exito: #1f7a4d;
+  --exito-suave: #e3f3ea;
+  --atencion: #8a5a00;
+  --atencion-suave: #fdf1d8;
+  --peligro: #b42318;
+  --peligro-suave: #fde8e6;
+  --info: #22558f;
+  --info-suave: #e5eef9;
+
+  /* Estados del flujo (punto de color de cada columna) */
+  --col-idea: #8b8f97;
+  --col-elegida: #7a5af8;
+  --col-grabada: #0e9384;
+  --col-propuesta: #dc6803;
+  --col-aprobada: #2e90fa;
+  --col-programada: #4e5ba6;
+  --col-publicada: #12b76a;
+
+  /* Tipografía */
+  --fuente-sistema: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --fuente-texto: var(--fuente-sistema);
+  --fuente-titulos: var(--fuente-sistema);
+  --fuente-mono: ui-monospace, "Cascadia Code", "SF Mono", Consolas, monospace;
+  --texto-xs: 0.75rem;
+  --texto-sm: 0.8125rem;
+  --texto-md: 0.9375rem;
+  --texto-lg: 1.125rem;
+  --texto-xl: 1.375rem;
+  --peso-normal: 400;
+  --peso-medio: 550;
+  --peso-fuerte: 650;
+  --interlineado: 1.45;
+
+  /* Espacios (escala de 4 px) */
+  --e-1: 0.25rem;
+  --e-2: 0.5rem;
+  --e-3: 0.75rem;
+  --e-4: 1rem;
+  --e-5: 1.25rem;
+  --e-6: 1.5rem;
+  --e-8: 2rem;
+
+  /* Formas */
+  --radio-sm: 6px;
+  --radio-md: 10px;
+  --radio-lg: 14px;
+  --radio-pildora: 999px;
+  --sombra-1: 0 1px 2px rgb(16 18 22 / 0.06);
+  --sombra-2: 0 4px 14px rgb(16 18 22 / 0.10);
+  --sombra-3: 0 18px 48px rgb(16 18 22 / 0.22);
+  --anillo-foco: 0 0 0 3px var(--superficie), 0 0 0 5px var(--marca-tinta);
+
+  /* Movimiento */
+  --duracion: 160ms;
+  --curva: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Capas */
+  --capa-cabecera: 10;
+  --capa-arrastre: 20;
+  --capa-avisos: 40;
+
+  /* Medidas */
+  --ancho-columna: 13rem;
+  --alto-cabecera: 4.25rem;
+}

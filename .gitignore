@@ -8,6 +8,8 @@
 credentials*.json
 *secret*
 *token*
+# excepción: hoja de estilos del panel (tokens de diseño, no credenciales)
+!skills/iniciar-marca/scripts/panel-web/css/tokens.css
 .mcp.json
 
 # Videos y material pesado (van a Drive, no a Git)
