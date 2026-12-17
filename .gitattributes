@@ -1,0 +1,3 @@
+# Lanzadores del panel: Windows exige CRLF en .cmd; macOS, LF en .command
+*.cmd text eol=crlf
+*.command text eol=lf

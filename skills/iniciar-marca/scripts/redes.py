@@ -17,12 +17,14 @@ import re
 import statistics
 import sys
 import tempfile
+import threading
 import urllib.parse
 import urllib.request
 import uuid
+from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 
-VERSION = "0.8.0"
+VERSION = "0.9.0"
 
 ESTADOS = ["entrada", "propuesto", "aprobado", "programado",
            "publicado", "archivado", "fallido"]
@@ -288,6 +290,29 @@ def anotar(datos, texto):
     datos.setdefault("historial", []).append(f"{hoy().isoformat()} {texto}")
 
 
+_frase_web = threading.local()
+
+
+def normalizar_frase(texto):
+    return " ".join((texto or "").split()).lower()
+
+
+@contextmanager
+def con_frase(frase):
+    """Confirmación escrita en el panel (WEB-81) en lugar de la terminal.
+
+    Solo la usa panel.py, que únicamente arranca desde una terminal interactiva de la
+    persona y exige el token de sesión que muestra esa terminal. Mientras está activa,
+    confirmar_persona compara con `frase` y nunca pide nada por teclado.
+    """
+    anterior = getattr(_frase_web, "valor", None)
+    _frase_web.valor = frase or ""
+    try:
+        yield
+    finally:
+        _frase_web.valor = anterior
+
+
 def confirmar_persona(frase, que):
     """Pide a la persona que escriba `frase` en una terminal interactiva.
 
@@ -295,6 +320,11 @@ def confirmar_persona(frase, que):
     dar este paso por la persona. Es una barrera contra aprobaciones dadas por
     error o en nombre de otro, no una firma criptográfica.
     """
+    dada = getattr(_frase_web, "valor", None)
+    if dada is not None:
+        if normalizar_frase(dada) != frase.lower():
+            raise Error(f"{que}. Para confirmar, escribe exactamente: {frase}")
+        return
     if not sys.stdin.isatty():
         raise Error(f"{que} lo confirma la persona dueña de la marca, no Claude. "
                     "Pídele que corra este mismo comando en su propia terminal y escriba la frase que se le pide.")
@@ -303,7 +333,7 @@ def confirmar_persona(frase, que):
         escrito = input("> ")
     except EOFError:
         escrito = ""
-    if " ".join(escrito.split()).lower() != frase.lower():
+    if normalizar_frase(escrito) != frase.lower():
         raise Error("La frase no coincide; no se confirmó nada.")
 
 
@@ -1504,6 +1534,18 @@ def cmd_visual_resumen(raiz, a):
     print("\n".join(lineas))
 
 
+# ---------- panel ----------
+
+def cmd_panel(raiz, a):
+    """Abre el tablero local (panel.py). Solo desde una terminal interactiva de la persona."""
+    # Entrada y salida: en Windows NUL dice ser terminal, y el token se muestra por la salida.
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise Error("El panel lo abre la persona dueña de la marca, no Claude: pídele que haga doble clic en "
+                    "«Abrir panel» en la carpeta de la marca o que corra `python tools/redes.py panel` en su terminal.")
+    import panel  # mismo directorio que este script
+    panel.servir(raiz, a.puerto, abrir=not a.no_abrir)
+
+
 # ---------- CLI ----------
 
 def construir_parser():
@@ -1732,6 +1774,11 @@ def construir_parser():
     s = sub.add_parser("visual-resumen", help="Bloque de marca para pegar en un encargo; con --plataforma exige que esté aprovisionada")
     s.add_argument("--plataforma", choices=PLATAFORMAS_VISUALES)
     s.set_defaults(fn=cmd_visual_resumen)
+
+    s = sub.add_parser("panel", help="Abre el tablero de la planificación en el navegador (solo desde tu terminal)")
+    s.add_argument("--puerto", type=int, default=8740, help="puerto local (por defecto 8740)")
+    s.add_argument("--no-abrir", action="store_true", help="no abre el navegador; solo muestra el enlace")
+    s.set_defaults(fn=cmd_panel)
 
     s = sub.add_parser("validar", help="Revisa todas las fichas")
     s.set_defaults(fn=cmd_validar)
