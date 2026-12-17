@@ -31,12 +31,12 @@ En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
    python tools/redes.py espacio-cubrir ESPACIO ID-corto-instagram
    ```
    El `--programador` sale de `config/marca.yaml` para esa red. `ID-corto-instagram` es el formato que muestra `listar` (los primeros 8 caracteres del video, un guion y la red); también sirve el id largo que imprime `pub-nueva`.
-6. Aprobar lo hace la persona, no tú. Cuando diga que sí, pídele que corra en su propia terminal (no con `!` ni a través de ti):
+6. Aprobar lo decide la persona, en el chat. Antes, mira `listar`: si ya quedó aprobada desde el panel, no se la pidas otra vez. Si no, muéstrale el resumen de cada publicación (red, fecha sugerida, título si hay, caption y hashtags tal como quedaron) y pregúntale "¿Lo apruebo?". Solo si responde que sí de forma clara, para esa publicación, corre:
    ```
-   python tools/redes.py pub-estado ID-corto-instagram aprobado
+   python tools/redes.py pub-estado ID-corto-instagram aprobado --por "NOMBRE" --via chat
    ```
-   El script le pide escribir `apruebo ID-corto-instagram`. Si lo corres tú, se niega porque no hay terminal: no intentes saltarte ese paso. Si el script rechaza el paso por otra razón (por ejemplo, aptitud sin firmar), explica por qué y no lo fuerces.
-   También puede aprobar en el panel (doble clic en «Abrir panel» y arrastrar la tarjeta a Aprobada): es lo mismo y basta con una de las dos vías. Antes de pedir la aprobación, mira `listar`: si ya quedó aprobada desde el panel, no se la pidas otra vez.
+   `NOMBRE` es la persona dueña de la marca que te dio el sí. Nunca apruebes sin ese sí, ni por tu cuenta, ni con un sí que no se refería a esta publicación; si la respuesta es dudosa ("creo que sí", "más o menos"), pregunta de nuevo. Un sí puede abarcar varias publicaciones solo si se las mostraste todas y lo dijo así. Si el script rechaza el paso (por ejemplo, aptitud sin firmar), explica por qué y no lo fuerces.
+   También puede aprobar en el panel (doble clic en «Abrir panel», o ábreselo tú en segundo plano con `python tools/redes.py panel`, y arrastrar la tarjeta a Aprobada): es lo mismo y basta con una de las vías.
 7. Cierra con `python tools/redes.py listar` y di qué quedó aprobado y qué sigue en propuesto.
 
 ## Reglas

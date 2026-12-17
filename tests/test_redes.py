@@ -1160,73 +1160,111 @@ class TestFechaReal(Base):
 
 
 class TestConfirmacionPersona(Base):
+    """WEB-93: la persona confirma en el chat, el panel o la terminal; sin frase ni terminal."""
+
     def setUp(self):
         super().setUp()
         self._confirmar.stop()
         self._confirmar = mock.patch.object(redes, "confirmar_persona", redes.confirmar_persona)
         self._confirmar.start()
 
-    def terminal(self, *respuestas):
-        return mock.patch.multiple(sys, stdin=mock.Mock(isatty=lambda: True)), \
-            mock.patch("builtins.input", side_effect=list(respuestas))
-
-    def con_terminal(self, respuestas, *args):
-        tty, entrada = self.terminal(*respuestas)
-        with tty, entrada:
+    def sin_terminal(self, *args):
+        # En Windows NUL responde isatty() = True: se fija sin terminal y se prohíbe leer teclado.
+        with mock.patch.multiple(sys, stdin=mock.Mock(isatty=lambda: False)), \
+                mock.patch("builtins.input", side_effect=AssertionError("no debe leer teclado")):
             return self.run_cli(*args)
 
-    def test_sin_terminal_no_firma_ni_aprueba(self):
-        code, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Ensayo", "--attr", "musica=propia")
-        # En Windows, NUL responde isatty() = True: se fija sin terminal para no depender de cómo se lanzan las pruebas.
-        with mock.patch.multiple(sys, stdin=mock.Mock(isatty=lambda: False)):
-            code, _, err = self.run_cli("video-aptitud", vid, "--firmar", "--por", "Marta")
+    def video_firmado(self):
+        _, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Ensayo", "--attr", "musica=propia")
+        self.sin_terminal("video-aptitud", vid, "--firmar", "--por", "Marta", "--via", "chat")
+        return vid
+
+    def propuesta(self):
+        pid = self.pub(self.video_firmado())
+        self.estado(pid, "propuesto")
+        return pid
+
+    def test_firma_desde_el_chat_sin_terminal(self):
+        _, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Ensayo", "--attr", "musica=propia")
+        code, out, _ = self.sin_terminal("video-aptitud", vid, "--firmar", "--por", "Marta", "--via", "chat")
+        self.assertEqual(code, 0)
+        self.assertIn("aptitud=firmada", out)
+        v = redes.cargar_video(self.raiz, vid)[1]
+        self.assertEqual((v["aptitud"], v["aptitud_por"], v["aptitud_via"]), ("firmada", "Marta", "chat"))
+
+    def test_firmar_sin_nombre_no_firma(self):
+        _, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Ensayo", "--attr", "musica=propia")
+        code, _, err = self.sin_terminal("video-aptitud", vid, "--firmar")
         self.assertEqual(code, 2)
-        self.assertIn("su propia terminal", err)
+        self.assertIn("--por", err)
         self.assertEqual(redes.cargar_video(self.raiz, vid)[1]["aptitud"], "pendiente")
 
-    def test_firma_con_frase_correcta(self):
-        code, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Ensayo", "--attr", "musica=propia")
-        code, _, _ = self.con_terminal(["firmo " + vid[:8]], "video-aptitud", vid, "--firmar", "--por", "Marta")
-        self.assertEqual(code, 0)
-        self.assertEqual(redes.cargar_video(self.raiz, vid)[1]["aptitud"], "firmada")
+    def test_cambiar_atributos_borra_la_via_de_la_firma(self):
+        vid = self.video_firmado()
+        self.run_cli("video-atributo", vid, "--attr", "musica=adaptacion")
+        v = redes.cargar_video(self.raiz, vid)[1]
+        self.assertEqual((v["aptitud"], v["aptitud_por"], v["aptitud_via"]), ("pendiente", "", ""))
 
-    def test_frase_incorrecta_no_aprueba(self):
-        code, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Ensayo", "--attr", "musica=propia")
-        self.con_terminal(["firmo " + vid[:8]], "video-aptitud", vid, "--firmar", "--por", "Marta")
-        pid = self.pub(vid)
-        self.estado(pid, "propuesto")
-        code, _, err = self.con_terminal(["si"], "pub-estado", pid, "aprobado")
+    def test_aprobar_sin_nombre_no_aprueba(self):
+        pid = self.propuesta()
+        code, _, err = self.sin_terminal("pub-estado", pid, "aprobado")
         self.assertEqual(code, 2)
-        self.assertIn("no coincide", err)
+        self.assertIn("--por", err)
         self.assertEqual(self.ficha(pid)["estado"], "propuesto")
-        corto = redes.id_corto(self.ficha(pid))
-        code, _, _ = self.con_terminal([f"  Apruebo   {corto} "], "pub-estado", pid, "aprobado")
-        self.assertEqual(code, 0)
-        self.assertEqual(self.ficha(pid)["estado"], "aprobado")
 
-    def test_reprogramar_no_pide_frase(self):
-        code, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Ensayo", "--attr", "musica=propia")
-        self.con_terminal(["firmo " + vid[:8]], "video-aptitud", vid, "--firmar", "--por", "Marta")
-        pid = self.pub(vid)
-        self.estado(pid, "propuesto")
-        self.con_terminal([f"apruebo {redes.id_corto(self.ficha(pid))}"], "pub-estado", pid, "aprobado")
+    def test_aprobar_desde_el_chat_guarda_quien_y_por_donde(self):
+        pid = self.propuesta()
+        code, out, _ = self.sin_terminal("pub-estado", pid, "aprobado", "--por", "Marta", "--via", "chat")
+        self.assertEqual(code, 0)
+        self.assertIn("-> aprobado", out)
+        f = self.ficha(pid)
+        self.assertEqual((f["estado"], f["aprobado_en"]), ("aprobado", "2026-12-01"))
+        self.assertEqual(f["historial"][-1], "2026-12-01 propuesto -> aprobado (confirmó Marta vía chat)")
+
+    def test_en_la_terminal_no_pide_frase(self):
+        pid = self.propuesta()
+        with mock.patch.multiple(sys, stdin=mock.Mock(isatty=lambda: True)), \
+                mock.patch("builtins.input", side_effect=AssertionError("no debe leer teclado")):
+            code, _, _ = self.run_cli("pub-estado", pid, "aprobado", "--por", "Marta")
+        self.assertEqual(code, 0)
+        self.assertIn("confirmó Marta vía terminal", self.ficha(pid)["historial"][-1])
+
+    def test_via_desconocida_se_rechaza(self):
+        pid = self.propuesta()
+        code, _, _ = self.sin_terminal("pub-estado", pid, "aprobado", "--por", "Marta", "--via", "correo")
+        self.assertEqual(code, 2)
+        self.assertEqual(self.ficha(pid)["estado"], "propuesto")
+
+    def test_reprogramar_no_pide_nombre(self):
+        pid = self.propuesta()
+        self.sin_terminal("pub-estado", pid, "aprobado", "--por", "Marta", "--via", "chat")
         self.run_cli("pub-editar", pid, "--fecha-programada", "2026-12-05", "--programador", "manual")
         self.estado(pid, "programado")
-        code, _, _ = self.run_cli("pub-estado", pid, "aprobado", "--motivo", "cambia la fecha")
+        code, _, _ = self.sin_terminal("pub-estado", pid, "aprobado", "--motivo", "cambia la fecha")
         self.assertEqual(code, 0)
+        self.assertEqual(self.ficha(pid)["historial"][-1], "2026-12-01 programado -> aprobado (cambia la fecha)")
 
-    def test_publicado_sin_enlace_pide_frase(self):
-        code, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Ensayo", "--attr", "musica=propia")
-        self.con_terminal(["firmo " + vid[:8]], "video-aptitud", vid, "--firmar", "--por", "Marta")
-        pid = self.pub(vid)
-        self.estado(pid, "propuesto")
-        corto = redes.id_corto(self.ficha(pid))
-        self.con_terminal([f"apruebo {corto}"], "pub-estado", pid, "aprobado")
+    def test_publicado_sin_enlace_pide_nombre(self):
+        pid = self.propuesta()
+        self.sin_terminal("pub-estado", pid, "aprobado", "--por", "Marta", "--via", "chat")
         self.run_cli("pub-editar", pid, "--fecha-programada", "2026-12-01", "--programador", "manual")
         self.estado(pid, "programado")
-        code, _, _ = self.run_cli("pub-estado", pid, "publicado", "--motivo", "Marta confirmó")
+        code, _, err = self.sin_terminal("pub-estado", pid, "publicado", "--motivo", "Marta confirmó")
         self.assertEqual(code, 2)
-        code, _, _ = self.con_terminal([f"salio {corto}"], "pub-estado", pid, "publicado", "--motivo", "Marta confirmó")
+        self.assertIn("--por", err)
+        self.assertEqual(self.ficha(pid)["estado"], "programado")
+        code, _, _ = self.sin_terminal("pub-estado", pid, "publicado", "--motivo", "Marta confirmó",
+                                       "--por", "Marta", "--via", "chat")
+        self.assertEqual(code, 0)
+        self.assertIn("confirmó Marta vía chat", self.ficha(pid)["historial"][-1])
+
+    def test_publicado_con_enlace_no_pide_nombre(self):
+        pid = self.propuesta()
+        self.sin_terminal("pub-estado", pid, "aprobado", "--por", "Marta", "--via", "chat")
+        self.run_cli("pub-editar", pid, "--fecha-programada", "2026-12-01", "--programador", "manual",
+                     "--post-id", "https://instagram.com/p/abc")
+        self.estado(pid, "programado")
+        code, _, _ = self.sin_terminal("pub-estado", pid, "publicado")
         self.assertEqual(code, 0)
 
 

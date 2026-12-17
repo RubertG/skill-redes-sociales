@@ -33,12 +33,12 @@ En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
    - Si Drive está conectado y el archivo es razonable en tamaño, ofrece subirlo por el MCP de Drive y guarda el enlace en la ficha. Si no está conectado, la persona no quiere, o es muy pesado, solo se guarda la ruta local.
    - Nunca metas el video en Git (el `.gitignore` ya lo excluye).
 7. Chequeo de aptitud: pide confirmar una por una solo las casillas de `marca/aptitud.md`. No repitas como casilla lo que ya respondió como atributo. Si algo no pasa, no firmes: anota por qué en la ficha y sugiere qué corregir.
-8. Si pasa todo, la firma la da la persona, no tú. Pídele que corra en su propia terminal (no con `!` ni a través de ti):
+8. Si pasa todo, la firma la decide la persona, en el chat. Si `video-listar` ya la muestra firmada, no la pidas de nuevo. Si no, resúmele lo revisado (qué video, los atributos y las casillas que pasaron) y pregúntale "¿Firmo que este video se puede publicar?". Solo si responde que sí de forma clara, corre:
    ```
-   python tools/redes.py video-aptitud ID --firmar --por "NOMBRE" --nota "qué se revisó"
+   python tools/redes.py video-aptitud ID --firmar --por "NOMBRE" --via chat --nota "qué se revisó"
    ```
-   El script le pide escribir `firmo ID` (los primeros 8 caracteres). Si lo corres tú, se niega porque no hay terminal: no intentes saltarte ese paso.
-   También puede firmar en el panel (ficha del video, «Firmar aptitud»). Basta con una de las dos vías; si `video-listar` ya la muestra firmada, no la pidas de nuevo.
+   `NOMBRE` es la persona dueña de la marca que te dio el sí. Nunca firmes sin ese sí ni por tu cuenta; si la respuesta es dudosa, pregunta de nuevo.
+   También puede firmar en el panel (ficha del video, «Firmar aptitud»). Basta con una de las vías.
    Para retirar la firma: `video-aptitud ID` sin `--firmar`.
 9. Corregir datos: si después cambia la descripción, la idea central, el origen, la ruta del archivo, el enlace de Drive o el evento, edita la ficha existente; nunca crees otra:
    ```

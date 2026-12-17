@@ -385,35 +385,6 @@ textarea.campo__control {
   font-size: var(--texto-xs);
 }
 
-/* Frase de confirmación */
-.frase {
-  display: grid;
-  gap: var(--e-2);
-  padding: var(--e-3);
-  border: 1px solid var(--atencion-suave);
-  border-radius: var(--radio-md);
-  background: color-mix(in srgb, var(--atencion-suave) 55%, var(--superficie));
-}
-
-.frase__esperada {
-  justify-self: start;
-  padding: 0.1rem var(--e-2);
-  border-radius: var(--radio-sm);
-  background: var(--superficie);
-  font-family: var(--fuente-mono);
-  font-size: var(--texto-sm);
-  user-select: all;
-}
-
-.frase__estado {
-  font-size: var(--texto-xs);
-  color: var(--texto-tenue);
-}
-
-.frase__estado--ok {
-  color: var(--exito);
-}
-
 /* ---------- Diálogo ---------- */
 .dialogo {
   width: min(34rem, calc(100vw - 2rem));
