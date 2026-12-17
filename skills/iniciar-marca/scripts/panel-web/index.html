@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Planificación</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/tema.css">
+  <link rel="stylesheet" href="/css/base.css">
+  <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/layout.css">
+  <script type="module" src="/js/main.js"></script>
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <header class="cabecera">
+    <div class="cabecera__marca">
+      <img class="cabecera__logo" id="logo" alt="" hidden>
+      <div>
+        <p class="cabecera__eyebrow">Planificación de contenido</p>
+        <h1 class="cabecera__titulo" id="nombre-marca">Cargando…</h1>
+      </div>
+    </div>
+
+    <nav class="pestanas" aria-label="Vistas">
+      <button class="pestanas__item" type="button" data-vista="tablero" aria-pressed="true">Tablero</button>
+      <button class="pestanas__item" type="button" data-vista="calendario" aria-pressed="false">Calendario</button>
+    </nav>
+
+    <p class="estado-sync" id="estado-sync" role="status">
+      <span class="estado-sync__punto" aria-hidden="true"></span>
+      <span class="estado-sync__texto">Conectando…</span>
+    </p>
+  </header>
+
+  <section class="filtros" aria-label="Filtros">
+    <label class="campo campo--en-linea">
+      <span class="campo__etiqueta">Red</span>
+      <select class="campo__control" id="filtro-red"><option value="">Todas</option></select>
+    </label>
+    <label class="campo campo--en-linea">
+      <span class="campo__etiqueta">Tipo</span>
+      <select class="campo__control" id="filtro-tipo"><option value="">Todos</option></select>
+    </label>
+    <label class="campo campo--en-linea campo--crece">
+      <span class="campo__etiqueta">Buscar</span>
+      <input class="campo__control" id="filtro-texto" type="search" placeholder="Título, caption o gancho" autocomplete="off">
+    </label>
+    <p class="filtros__resumen" id="resumen-filtros"></p>
+  </section>
+
+  <main id="contenido" tabindex="-1">
+    <section class="vista" id="vista-tablero" aria-label="Tablero"></section>
+    <section class="vista" id="vista-calendario" aria-label="Calendario" hidden></section>
+  </main>
+
+  <div class="zona-archivo" id="zona-archivo" data-destino="archivo" hidden>
+    Suelta aquí para archivar o descartar
+  </div>
+
+  <div class="avisos" id="avisos" aria-live="polite" aria-atomic="false"></div>
+
+  <dialog class="dialogo" id="dialogo" aria-labelledby="dialogo-titulo"></dialog>
+
+  <section class="bloqueo" id="bloqueo" hidden>
+    <div class="bloqueo__caja">
+      <h2 class="bloqueo__titulo">Falta la llave de esta sesión</h2>
+      <p>Por seguridad, el panel solo responde al enlace que muestra la ventana donde lo abriste.</p>
+      <ol class="bloqueo__pasos">
+        <li>Si la ventana del panel sigue abierta, copia el enlace que aparece allí y ábrelo aquí.</li>
+        <li>Si la cerraste, haz doble clic en <strong>Abrir panel</strong> en la carpeta de la marca.</li>
+      </ol>
+    </div>
+  </section>
+</body>
+</html>

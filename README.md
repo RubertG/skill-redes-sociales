@@ -17,6 +17,8 @@ Primer caso de uso: la banda "tamakun y sus muchachos". Segundo caso (para proba
 | `tools/instalar-skills.ps1` | Solo para desarrollo: enlaza las skills en `%USERPROFILE%\.claude\skills` (Windows) |
 | `deck/` | Reservada; la presentación explicativa vive como artefacto de Claude, no en el repo |
 | `skills/iniciar-marca/scripts/redes.py` | CLI sin dependencias que escribe las fichas y aplica las reglas de estado. `iniciar-marca` lo copia a cada marca |
+| `skills/iniciar-marca/scripts/panel.py`, `panel-web/`, `lanzadores/` | Panel local de la planificación (tablero y calendario) y su acceso de doble clic. Ver [docs/instalar-y-usar.md](docs/instalar-y-usar.md#panel-de-la-planificación) |
+| `tools/marca-demo.py` | Solo para desarrollo: crea una marca ficticia con datos de ejemplo para probar el panel |
 | `tests/` | Pruebas: `python3 -m unittest discover -s tests` |
 | `LICENSE`, `DISCLAIMER.md`, `SECURITY.md` | Licencia MIT, avisos legales y cómo reportar problemas de seguridad |
 

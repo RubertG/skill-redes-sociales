@@ -1177,7 +1177,9 @@ class TestConfirmacionPersona(Base):
 
     def test_sin_terminal_no_firma_ni_aprueba(self):
         code, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Ensayo", "--attr", "musica=propia")
-        code, _, err = self.run_cli("video-aptitud", vid, "--firmar", "--por", "Marta")
+        # En Windows, NUL responde isatty() = True: se fija sin terminal para no depender de cómo se lanzan las pruebas.
+        with mock.patch.multiple(sys, stdin=mock.Mock(isatty=lambda: False)):
+            code, _, err = self.run_cli("video-aptitud", vid, "--firmar", "--por", "Marta")
         self.assertEqual(code, 2)
         self.assertIn("su propia terminal", err)
         self.assertEqual(redes.cargar_video(self.raiz, vid)[1]["aptitud"], "pendiente")

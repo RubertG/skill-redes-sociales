@@ -51,10 +51,21 @@ Si la versión nueva trae un `redes.py` más reciente, pídele a Claude en la ca
 
 Quitar el marketplace también desinstala sus plugins. Las carpetas de tus marcas no se tocan.
 
+## Panel de la planificación
+
+Un tablero en el navegador para ver todo lo planificado y moverlo entre estados: Idea, Elegida, Grabada, Propuesta, Aprobada, Programada y Publicada, más un calendario con los espacios y las fechas.
+
+- **Abrirlo:** doble clic en **Abrir panel** en la carpeta de la marca (`Abrir panel.cmd` en Windows, `Abrir panel.command` en macOS), o `python tools/redes.py panel` en tu terminal. Se abre una ventana negra y el navegador. Para cerrarlo, cierra esa ventana.
+- **Volver a entrar:** después de reiniciar el equipo o cerrar sesión, repite el doble clic: el panel no queda corriendo solo. Mientras la ventana siga abierta, `http://127.0.0.1:8740` funciona en el mismo navegador.
+- **Por qué hay una llave:** al abrirse, el panel crea una llave de sesión que solo aparece en esa ventana y viaja en el enlace. Sin ella no se puede leer ni cambiar nada. Por eso Claude no puede abrirlo por ti ni aprobar en tu nombre.
+- **Aprobar una sola vez:** aprueba en el panel o en la terminal con Claude, donde prefieras. Las dos vías escriben la misma ficha y el panel muestra el cambio en unos segundos; no hace falta repetirlo en el otro lado.
+- **Agregar ideas:** botón **+** en la columna Idea. Pide título y, si los tienes, tipo, de qué trata y gancho; respeta el tope de ideas vivas. Las ideas que agregue Claude también aparecen solas en unos segundos, sin recargar.
+- **Colores:** toma los de `config/visual.json` (skill `identidad-visual`); sin ese archivo usa un tema neutro.
+
 ## Paso a paso: iniciar una marca nueva
 
 1. **Crea la carpeta de la marca**, fuera de este repo. Por ejemplo `proyectos\redes-mimarca`, con su propio `git init` y, si quieres respaldo, su propio repo privado. Cada marca vive en su carpeta y su repo; nunca se mezclan.
-2. **Abre Claude Code en esa carpeta** y di "iniciemos la marca" o corre `/redes-sociales:iniciar-marca`. Es una entrevista por rondas: datos y contacto, redes y modo de publicación de cada cuenta (`zernio`, `chrome` o `manual`), público y voz, lo que nunca se publica, atributos que avisan o bloquean, plazos y topes, e identidad visual. Al final crea `CLAUDE.md`, `config/`, `marca/`, las carpetas de trabajo y `tools/redes.py`.
+2. **Abre Claude Code en esa carpeta** y di "iniciemos la marca" o corre `/redes-sociales:iniciar-marca`. Es una entrevista por rondas: datos y contacto, redes y modo de publicación de cada cuenta (`zernio`, `chrome` o `manual`), público y voz, lo que nunca se publica, atributos que avisan o bloquean, plazos y topes, e identidad visual. Al final crea `CLAUDE.md`, `config/`, `marca/`, las carpetas de trabajo, `tools/redes.py` y el panel (`tools/panel.py`, `tools/panel-web/` y el acceso **Abrir panel**).
 3. **Conecta la publicación** solo para las cuentas en modo `zernio`. Desde la carpeta de la marca:
    ```
    claude mcp add --transport http zernio-mimarca https://mcp.zernio.com/mcp

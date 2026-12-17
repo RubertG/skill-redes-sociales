@@ -36,6 +36,7 @@ En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
    python tools/redes.py pub-estado ID-corto-instagram aprobado
    ```
    El script le pide escribir `apruebo ID-corto-instagram`. Si lo corres tú, se niega porque no hay terminal: no intentes saltarte ese paso. Si el script rechaza el paso por otra razón (por ejemplo, aptitud sin firmar), explica por qué y no lo fuerces.
+   También puede aprobar en el panel (doble clic en «Abrir panel» y arrastrar la tarjeta a Aprobada): es lo mismo y basta con una de las dos vías. Antes de pedir la aprobación, mira `listar`: si ya quedó aprobada desde el panel, no se la pidas otra vez.
 7. Cierra con `python tools/redes.py listar` y di qué quedó aprobado y qué sigue en propuesto.
 
 ## Reglas

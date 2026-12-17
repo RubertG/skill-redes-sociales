@@ -3,7 +3,7 @@
 ## Principios
 - Claude propone, la persona decide. Sin aprobación humana no se publica ni se gasta.
 - Un repo por marca. La skill es reutilizable; los datos de marca no viven aquí.
-- Sin panel visual por ahora. Carpetas y fichas `.md` con cabecera YAML. Panel (V2) y multimarca (V3) quedan como opciones futuras.
+- Carpetas y fichas `.md` con cabecera YAML como fuente de verdad. Panel local de la planificación desde 0.9.0 (ver abajo); multimarca y acceso compartido quedan como opción futura.
 - Nada en el núcleo es específico de un sector. Lo propio de cada marca (música, permisos, datos del inmueble, etc.) vive en sus archivos de `config/` y `marca/`.
 - Una sola persona opera cada marca. Si un token vence o se pierde el 2FA, no se publica hasta recuperarlo.
 
@@ -23,6 +23,14 @@
 - Dueño por etapa: la ficha hasta aprobado; el programador desde programado. La sincronización reporta diferencias y nunca sobrescribe en silencio.
 - Al marcar publicado se guarda la fecha real (`--fecha`, por defecto hoy; nunca futura) en `publicado_en` y el desfase en días contra `fecha_programada` en `desfase_dias`.
 - Confirmación de la persona: firmar la aptitud, aprobar (de propuesto a aprobado) y marcar publicado sin enlace exigen que la persona escriba una frase (`firmo ID`, `apruebo ID`, `salio ID`) en una terminal interactiva. Claude corre el script sin terminal, así que no puede dar ese paso por ella. Es una barrera contra aprobaciones por error o en nombre de otro, no una firma: quien controle la máquina podría simular una terminal.
+
+## Panel de la planificación (0.9.0)
+- `python tools/redes.py panel` (o doble clic en «Abrir panel») levanta un servidor local con la biblioteca estándar (`tools/panel.py`) y abre el navegador. Un tablero con siete columnas (idea, elegida, grabada, propuesta, aprobada, programada, publicada) y un calendario con espacios y fechas.
+- Un solo escritor: cada acción del panel se traduce a los mismos comandos de `redes.py`, con sus reglas y mensajes. El panel decide qué movimientos ofrece a partir de esas reglas; la página solo muestra lo que recibe.
+- Confirmación: el panel aprueba, marca publicado sin enlace y firma la aptitud con la misma frase que la terminal. La barrera se mantiene porque el panel solo arranca con entrada y salida en una terminal interactiva, y toda la API exige una llave de sesión que solo se muestra en esa terminal y no se guarda en disco. Sigue siendo una barrera contra errores, no una firma.
+- Sin pasos duplicados: terminal y panel escriben la misma ficha. El panel consulta cada 2,5 s una huella de las fichas y se recarga si cambió. Si una ficha cambió mientras se miraba, la acción se rechaza (409) y la vista se recarga.
+- Seguridad: solo `127.0.0.1`, cabecera `Host` revisada, `Content-Security-Policy` sin scripts ni estilos en línea, y archivos estáticos limitados a `panel-web/`. Los textos de las fichas nunca se insertan como HTML.
+- Tema: colores y tipografías de `config/visual.json`, con contraste mínimo 4,5:1 para texto y botones; si el color de la marca no lo alcanza, se oscurece.
 
 ## Modo de publicación por cuenta
 Cada cuenta elige el suyo, se pueden mezclar:
