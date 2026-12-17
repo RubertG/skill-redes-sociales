@@ -1232,3 +1232,59 @@ class TestConfirmacionPersona(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestVideoEditar(Base):
+    def ficha_video(self, vid):
+        return redes.leer_ficha(os.path.join(self.raiz, "videos", vid + ".md"))[0]
+
+    def test_edita_cada_campo_de_texto(self):
+        vid = self.video()
+        _, eid, _ = self.run_cli("evento-nuevo", "--titulo", "Festival", "--fecha", "2026-12-20")
+        casos = [("--descripcion", "descripcion", "Ensayo general con vestuario"),
+                 ("--idea-central", "idea_central", "Así se prepara el festival"),
+                 ("--origen", "origen", "propio"),
+                 ("--ruta-local", "ruta_local", "D:/videos/ensayo.mp4"),
+                 ("--drive-url", "drive_url", "https://drive.google.com/file/d/abc")]
+        for opcion, campo, valor in casos:
+            with self.subTest(campo=campo):
+                code, out, _ = self.run_cli("video-editar", vid[:8], opcion, valor)
+                self.assertEqual(code, 0)
+                self.assertIn(campo, out)
+                self.assertEqual(self.ficha_video(vid)[campo], valor)
+        code, _, _ = self.run_cli("video-editar", vid[:8], "--evento", eid[:8])
+        self.assertEqual(code, 0)
+        self.assertEqual(self.ficha_video(vid)["evento_id"], eid)
+        historial = self.ficha_video(vid)["historial"]
+        self.assertEqual(len(historial), len(casos) + 1)
+        self.assertIn("editado: descripcion", historial[0])
+
+    def test_no_reabre_la_aptitud(self):
+        vid = self.video()
+        self.run_cli("video-editar", vid, "--descripcion", "Otra descripción")
+        d = self.ficha_video(vid)
+        self.assertEqual(d["aptitud"], "firmada")
+        self.assertEqual(d["aptitud_por"], "Marta")
+
+    def test_video_atributo_sigue_reabriendo_la_aptitud(self):
+        vid = self.video()
+        self.run_cli("video-editar", vid, "--descripcion", "Otra descripción")
+        code, out, _ = self.run_cli("video-atributo", vid, "--attr", "musica=adaptacion")
+        self.assertEqual(code, 0)
+        self.assertIn("firmarla de nuevo", out)
+        self.assertEqual(self.ficha_video(vid)["aptitud"], "pendiente")
+
+    def test_sin_campos_da_error(self):
+        vid = self.video()
+        antes = self.ficha_video(vid)
+        code, _, err = self.run_cli("video-editar", vid)
+        self.assertEqual(code, 2)
+        self.assertIn("ningún campo", err)
+        self.assertEqual(self.ficha_video(vid), antes)
+
+    def test_id_inexistente(self):
+        self.video()
+        code, out, err = self.run_cli("video-editar", "ffffffff", "--descripcion", "X")
+        self.assertEqual(code, 2)
+        self.assertEqual(out, "")
+        self.assertTrue(err)
