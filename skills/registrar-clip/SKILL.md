@@ -38,6 +38,7 @@ En Windows, si `python` no existe, usa `py -3 tools/redes.py ...` en su lugar.
    python tools/redes.py video-aptitud ID --firmar --por "NOMBRE" --nota "qué se revisó"
    ```
    El script le pide escribir `firmo ID` (los primeros 8 caracteres). Si lo corres tú, se niega porque no hay terminal: no intentes saltarte ese paso.
+   También puede firmar en el panel (ficha del video, «Firmar aptitud»). Basta con una de las dos vías; si `video-listar` ya la muestra firmada, no la pidas de nuevo.
    Para retirar la firma: `video-aptitud ID` sin `--firmar`.
 9. Cierra con el id corto del video (los primeros 8 caracteres) y propone el siguiente paso: `preparar-publicacion`.
 
