@@ -14,7 +14,7 @@ from test_redes import Base  # noqa: E402
 
 
 class BasePanel(Base):
-    """Fichas reales escritas por redes.py; la confirmación por frase es la del panel (no se simula)."""
+    """Fichas reales escritas por redes.py; la confirmación del panel es la real (no se simula)."""
 
     def setUp(self):
         super().setUp()
@@ -29,7 +29,7 @@ class BasePanel(Base):
         return panel.construir_tablero(self.raiz)
 
     def aprobar_en_terminal(self, pid):
-        """La persona aprueba en su terminal (la frase se prueba en test_redes)."""
+        """La persona aprueba en su terminal o en el chat (la confirmación se prueba en test_redes)."""
         with mock.patch.object(redes, "confirmar_persona"):
             self.estado(pid, "aprobado")
 
@@ -43,7 +43,7 @@ class BasePanel(Base):
 
     def video_firmado(self):
         _, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Ensayo", "--attr", "musica=propia")
-        panel.ejecutar(self.raiz, ["video-aptitud", vid, "--firmar", "--por", "Marta"], f"firmo {vid[:8]}")
+        panel.ejecutar(self.raiz, ["video-aptitud", vid, "--firmar", "--por", "Marta", "--via", "panel"])
         return vid
 
     def idea(self, **extra):
@@ -94,8 +94,10 @@ class TestLectura(BasePanel):
         self.assertNotIn("aprobada", destinos, "desde entrada no se salta a aprobada")
         self.estado(pid, "propuesto")
         aprobar = next(a for a in self.tarjeta("publicacion", pid)["acciones"] if a["id"] == "aprobar")
-        frase = next(c for c in aprobar["campos"] if c["tipo"] == "frase")
-        self.assertEqual(frase["esperado"], f"apruebo {vid[:8]}-instagram")
+        self.assertEqual([c["nombre"] for c in aprobar["campos"]], ["por"])
+        self.assertEqual(aprobar["campos"][0]["valor"], "Marta", "propone a quien firmó el video")
+        self.assertIn("Red: instagram", aprobar["descripcion"])
+        self.assertIn("caption: «Hola»", aprobar["descripcion"])
 
     def test_espacios_abiertos_en_el_calendario(self):
         self.run_cli("espacio-nuevo", "--fecha", "2026-12-05", "--red", "instagram", "--formato", "video", "--titulo", "Reel del ensayo")
@@ -138,41 +140,37 @@ class TestAcciones(BasePanel):
         with self.assertRaises(panel.AccionError):
             panel.aplicar_accion(self.raiz, {"clase": "nueva", "id": "idea", "accion": "borrar_todo", "valores": {}})
 
-    def test_aprobar_con_frase_correcta(self):
-        vid = self.video_firmado()
-        pid = self.pub(vid)
-        self.estado(pid, "propuesto")
-        r = self.accion("publicacion", pid, "aprobar", frase=f"  Apruebo {vid[:8]}-instagram ")
-        self.assertIn("Aprobada", r["mensaje"])
-        self.assertEqual(self.ficha(pid)["estado"], "aprobado")
-
-    def test_frase_incorrecta_no_aprueba(self):
-        vid = self.video_firmado()
-        pid = self.pub(vid)
-        self.estado(pid, "propuesto")
-        with self.assertRaises(panel.AccionError) as e:
-            self.accion("publicacion", pid, "aprobar", frase="si")
-        self.assertIn("apruebo", str(e.exception))
-        self.assertEqual(self.ficha(pid)["estado"], "propuesto")
-
-    def test_nunca_pide_teclado_aunque_haya_terminal(self):
+    def test_aprobar_con_un_clic_guarda_quien_y_via_panel(self):
         vid = self.video_firmado()
         pid = self.pub(vid)
         self.estado(pid, "propuesto")
         with mock.patch.multiple(sys, stdin=mock.Mock(isatty=lambda: True)), \
                 mock.patch("builtins.input", side_effect=AssertionError("no debe leer teclado")):
-            with self.assertRaises(panel.AccionError):
-                self.accion("publicacion", pid, "aprobar", frase="")
+            r = self.accion("publicacion", pid, "aprobar", por="Marta")
+        self.assertIn("Aprobada", r["mensaje"])
+        f = self.ficha(pid)
+        self.assertEqual(f["estado"], "aprobado")
+        self.assertIn("confirmó Marta vía panel", f["historial"][-1])
+
+    def test_aprobar_sin_nombre_no_aprueba(self):
+        vid = self.video_firmado()
+        pid = self.pub(vid)
+        self.estado(pid, "propuesto")
+        with self.assertRaises(panel.AccionError) as e:
+            self.accion("publicacion", pid, "aprobar", por="")
+        self.assertIn("Quién aprueba", str(e.exception))
+        self.assertEqual(self.ficha(pid)["estado"], "propuesto")
 
     def test_aprobar_firma_la_aptitud_en_el_mismo_paso(self):
         _, vid, _ = self.run_cli("video-nuevo", "--descripcion", "Ensayo", "--attr", "musica=propia")
         pid = self.pub(vid)
         self.estado(pid, "propuesto")
-        campos = [c["nombre"] for c in next(a for a in self.tarjeta("publicacion", pid)["acciones"] if a["id"] == "aprobar")["campos"]]
-        self.assertEqual(campos, ["por", "frase_firma", "frase"])
-        self.accion("publicacion", pid, "aprobar", por="Marta", frase_firma=f"firmo {vid[:8]}",
-                    frase=f"apruebo {vid[:8]}-instagram")
-        self.assertEqual(redes.cargar_video(self.raiz, vid)[1]["aptitud_por"], "Marta")
+        aprobar = next(a for a in self.tarjeta("publicacion", pid)["acciones"] if a["id"] == "aprobar")
+        self.assertEqual([c["nombre"] for c in aprobar["campos"]], ["por"])
+        self.assertIn("También firmas", aprobar["descripcion"])
+        self.accion("publicacion", pid, "aprobar", por="Marta")
+        v = redes.cargar_video(self.raiz, vid)[1]
+        self.assertEqual((v["aptitud"], v["aptitud_por"], v["aptitud_via"]), ("firmada", "Marta", "panel"))
         self.assertEqual(self.ficha(pid)["estado"], "aprobado")
 
     def test_aprobado_en_la_terminal_se_ve_en_el_panel(self):
@@ -218,29 +216,33 @@ class TestAcciones(BasePanel):
         self.assertEqual(idea["estado"], "convertida")
         vid = idea["video_id"]
         self.assertEqual(self.tarjeta("video", vid)["columna"], "grabada")
-        self.accion("video", vid, "firmar", por="Marta", frase_firma=f"firmo {vid[:8]}")
+        self.accion("video", vid, "firmar", por="Marta")
         self.accion("video", vid, "crear_pub", red="instagram", formato="video", caption="Hola")
         pid = f"{vid}-instagram"
         self.assertEqual(self.ficha(pid)["estado"], "propuesto")
         self.assertEqual(self.tarjeta("publicacion", pid)["tipo"], "Reel")
-        self.accion("publicacion", pid, "aprobar", frase=f"apruebo {vid[:8]}-instagram")
+        self.accion("publicacion", pid, "aprobar", por="Marta")
         self.accion("publicacion", pid, "programar", fecha_programada="2026-12-03T18:00", programador="zernio")
         self.assertEqual(self.ficha(pid)["estado"], "programado")
         self.accion("publicacion", pid, "publicar", post_id="https://instagram.com/p/x", fecha="2026-12-01")
         self.assertEqual(self.ficha(pid)["estado"], "publicado")
         self.assertEqual(self.tarjeta("publicacion", pid)["columna"], "publicada")
 
-    def test_publicar_sin_enlace_exige_frase(self):
+    def test_publicar_sin_enlace_exige_quien_confirma(self):
         vid = self.video_firmado()
         pid = self.pub(vid)
         self.estado(pid, "propuesto")
         self.aprobar_en_terminal(pid)
         self.run_cli("pub-editar", pid, "--fecha-programada", "2026-11-30", "--programador", "manual")
         self.estado(pid, "programado")
-        with self.assertRaises(panel.AccionError):
-            self.accion("publicacion", pid, "publicar", fecha="2026-11-30")
-        self.accion("publicacion", pid, "publicar", fecha="2026-11-30", frase=f"salio {vid[:8]}-instagram")
-        self.assertEqual(self.ficha(pid)["estado"], "publicado")
+        with self.assertRaises(panel.AccionError) as e:
+            self.accion("publicacion", pid, "publicar", fecha="2026-11-30", por="")
+        self.assertIn("quién confirma", str(e.exception))
+        self.assertEqual(self.ficha(pid)["estado"], "programado")
+        self.accion("publicacion", pid, "publicar", fecha="2026-11-30", por="Marta")
+        f = self.ficha(pid)
+        self.assertEqual(f["estado"], "publicado")
+        self.assertIn("confirmó Marta vía panel", f["historial"][-1])
 
     def test_mover_fecha_en_calendario(self):
         vid = self.video_firmado()
@@ -335,27 +337,24 @@ class TestServidor(BasePanel):
         t = json.loads(self.pedir("GET", "/api/tablero")[2])
         version = next(x["version"] for x in t["tarjetas"] if x["id"] == pid)
         estado, _, cuerpo = self.pedir("POST", "/api/accion", {"clase": "publicacion", "id": pid, "accion": "aprobar",
-                                                               "version": version, "valores": {"frase": "mal"}})
+                                                               "version": version, "valores": {"por": ""}})
         self.assertEqual(estado, 400)
         estado, _, cuerpo = self.pedir("POST", "/api/accion", {"clase": "publicacion", "id": pid, "accion": "aprobar",
                                                                "version": version,
-                                                               "valores": {"frase": f"apruebo {vid[:8]}-instagram"}})
+                                                               "valores": {"por": "Marta"}})
         self.assertEqual(estado, 200, cuerpo)
         self.assertEqual(self.ficha(pid)["estado"], "aprobado")
 
 
 class TestArranque(BasePanel):
-    def test_sin_terminal_no_abre(self):
-        with mock.patch.multiple(sys, stdin=mock.Mock(isatty=lambda: False)):
-            code, _, err = self.run_cli("panel", "--no-abrir")
-        self.assertEqual(code, 2)
-        self.assertIn("no Claude", err)
-
-    def test_salida_redirigida_no_abre(self):
-        # En Windows NUL responde isatty() = True: también se exige la salida en terminal.
-        with mock.patch.multiple(sys, stdin=mock.Mock(isatty=lambda: True)):
-            code, _, err = self.run_cli("panel", "--no-abrir")
-        self.assertEqual(code, 2)
+    def test_abre_sin_terminal(self):
+        # WEB-93: Claude también puede abrir el panel por la persona.
+        with mock.patch.multiple(sys, stdin=mock.Mock(isatty=lambda: False)), \
+                mock.patch.object(panel, "servir") as servir:
+            code, _, _ = self.run_cli("panel", "--no-abrir")
+        self.assertEqual(code, 0)
+        servir.assert_called_once()
+        self.assertFalse(servir.call_args.kwargs["abrir"])
 
 
 if __name__ == "__main__":

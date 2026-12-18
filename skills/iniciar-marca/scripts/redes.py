@@ -17,14 +17,12 @@ import re
 import statistics
 import sys
 import tempfile
-import threading
 import urllib.parse
 import urllib.request
 import uuid
-from contextlib import contextmanager
 from datetime import date, datetime, timedelta
 
-VERSION = "0.9.2"
+VERSION = "0.10.0"
 
 ESTADOS = ["entrada", "propuesto", "aprobado", "programado",
            "publicado", "archivado", "fallido"]
@@ -290,51 +288,18 @@ def anotar(datos, texto):
     datos.setdefault("historial", []).append(f"{hoy().isoformat()} {texto}")
 
 
-_frase_web = threading.local()
+VIAS = ("chat", "panel", "terminal")
 
 
-def normalizar_frase(texto):
-    return " ".join((texto or "").split()).lower()
+def confirmar_persona(por, que):
+    """Firmar, aprobar o marcar publicado sin enlace lo decide la persona dueña de la marca (WEB-93).
 
-
-@contextmanager
-def con_frase(frase):
-    """Confirmación escrita en el panel (WEB-81) en lugar de la terminal.
-
-    Solo la usa panel.py, que únicamente arranca desde una terminal interactiva de la
-    persona y exige el token de sesión que muestra esa terminal. Mientras está activa,
-    confirmar_persona compara con `frase` y nunca pide nada por teclado.
+    Puede decirlo en el chat (Claude corre el comando solo tras su sí explícito), en el panel o
+    en la terminal. Aquí solo se exige su nombre para dejar rastro de quién lo confirmó; no es
+    una firma ni una barrera contra quien controle la máquina.
     """
-    anterior = getattr(_frase_web, "valor", None)
-    _frase_web.valor = frase or ""
-    try:
-        yield
-    finally:
-        _frase_web.valor = anterior
-
-
-def confirmar_persona(frase, que):
-    """Pide a la persona que escriba `frase` en una terminal interactiva.
-
-    Claude ejecuta el script sin terminal (stdin no es un TTY), así que no puede
-    dar este paso por la persona. Es una barrera contra aprobaciones dadas por
-    error o en nombre de otro, no una firma criptográfica.
-    """
-    dada = getattr(_frase_web, "valor", None)
-    if dada is not None:
-        if normalizar_frase(dada) != frase.lower():
-            raise Error(f"{que}. Para confirmar, escribe exactamente: {frase}")
-        return
-    if not sys.stdin.isatty():
-        raise Error(f"{que} lo confirma la persona dueña de la marca, no Claude. "
-                    "Pídele que corra este mismo comando en su propia terminal y escriba la frase que se le pide.")
-    print(f"{que}. Para confirmar, escribe exactamente: {frase}", file=sys.stderr)
-    try:
-        escrito = input("> ")
-    except EOFError:
-        escrito = ""
-    if normalizar_frase(escrito) != frase.lower():
-        raise Error("La frase no coincide; no se confirmó nada.")
+    if not (por or "").strip():
+        raise Error(f"{que}: indica quién lo confirma con --por NOMBRE (la persona dueña de la marca, no Claude).")
 
 
 # ---------- comandos ----------
@@ -349,7 +314,7 @@ def cmd_video_nuevo(raiz, a):
         "id": vid, "descripcion": a.descripcion, "idea_central": a.idea_central or "",
         "origen": a.origen or "", "drive_url": a.drive_url or "",
         "ruta_local": a.ruta_local or "", "evento_id": evento_id,
-        "atributos": atributos, "aptitud": "pendiente", "aptitud_fecha": "", "aptitud_por": "",
+        "atributos": atributos, "aptitud": "pendiente", "aptitud_fecha": "", "aptitud_por": "", "aptitud_via": "",
         "creado": hoy().isoformat(),
     }
     escribir_ficha(os.path.join(dir_videos(raiz), vid + ".md"), datos)
@@ -364,10 +329,12 @@ def cmd_video_aptitud(raiz, a):
         bloq = bloqueos(raiz, datos)
         if bloq:
             raise Error("No se puede firmar: " + ", ".join(bloq) + ". Corrige el video o cambia el atributo con video-atributo.")
-        confirmar_persona(f"firmo {datos['id'][:8]}", f"{a.por} firma que el video \"{datos.get('descripcion', '')}\" se puede publicar")
+        confirmar_persona(a.por, "Firmar la aptitud")
         datos["aptitud"], datos["aptitud_fecha"], datos["aptitud_por"] = "firmada", hoy().isoformat(), a.por
+        datos["aptitud_via"] = a.via
     else:
         datos["aptitud"], datos["aptitud_fecha"], datos["aptitud_por"] = "pendiente", "", ""
+        datos["aptitud_via"] = ""
     if a.nota:
         cuerpo = (cuerpo + f"\nAptitud {hoy().isoformat()}: {a.nota}\n").lstrip("\n")
     escribir_ficha(ruta, datos, cuerpo)
@@ -409,6 +376,7 @@ def cmd_video_atributo(raiz, a):
     reabre = datos.get("aptitud") == "firmada"
     if reabre:
         datos["aptitud"], datos["aptitud_fecha"], datos["aptitud_por"] = "pendiente", "", ""
+        datos["aptitud_via"] = ""
         cuerpo = (cuerpo + f"\nAtributos cambiados {hoy().isoformat()}: {', '.join(f'{k}={v}' for k, v in nuevos.items())}. La aptitud vuelve a pendiente.\n").lstrip("\n")
     escribir_ficha(ruta, datos, cuerpo)
     print(f"{datos['id']} atributos actualizados" + ("; la aptitud vuelve a pendiente, hay que firmarla de nuevo" if reabre else ""))
@@ -509,7 +477,7 @@ def desfase_texto(dias, programada):
     return f"salió {n} día{'s' if n != 1 else ''} {cuando} de lo programado ({programada})"
 
 
-def cambiar_estado(raiz, ruta, datos, cuerpo, destino, motivo="", verificar=True, fecha=""):
+def cambiar_estado(raiz, ruta, datos, cuerpo, destino, motivo="", verificar=True, fecha="", por="", via="terminal"):
     """Cambia el estado. Devuelve un aviso (texto) si lo hay, o cadena vacía."""
     actual = datos["estado"]
     if destino not in ESTADOS:
@@ -522,10 +490,13 @@ def cambiar_estado(raiz, ruta, datos, cuerpo, destino, motivo="", verificar=True
     if verificar:
         comprobar_entrada(raiz, datos, destino, motivo)
     publicado_en = fecha_publicacion(fecha) if destino == "publicado" else ""
+    confirmo = ""
     if verificar and destino == "aprobado" and actual == "propuesto":
-        confirmar_persona(f"apruebo {id_corto(datos)}", f"Aprobar la publicación {id_corto(datos)} en {datos['red']}")
+        confirmar_persona(por, f"Aprobar la publicación {id_corto(datos)} en {datos['red']}")
+        confirmo = por
     if verificar and destino == "publicado" and not datos.get("post_id"):
-        confirmar_persona(f"salio {id_corto(datos)}", f"Confirmar que {id_corto(datos)} ya salió en {datos['red']} (no hay enlace)")
+        confirmar_persona(por, f"Confirmar que {id_corto(datos)} ya salió en {datos['red']} (no hay enlace)")
+        confirmo = por
     aviso = ""
     datos["estado"] = destino
     if destino == "aprobado":
@@ -539,7 +510,8 @@ def cambiar_estado(raiz, ruta, datos, cuerpo, destino, motivo="", verificar=True
             dias = (datetime.fromisoformat(publicado_en).date() - datetime.fromisoformat(programada).date()).days
             datos["desfase_dias"] = dias
             aviso = desfase_texto(dias, programada)
-    nota = "; ".join(x for x in (motivo, aviso) if x)
+    quien = f"confirmó {confirmo} vía {via}" if (confirmo or "").strip() else ""
+    nota = "; ".join(x for x in (motivo, quien, aviso) if x)
     anotar(datos, f"{actual} -> {destino}" + (f" ({nota})" if nota else ""))
     escribir_ficha(ruta, datos, cuerpo)
     return aviso
@@ -547,7 +519,8 @@ def cambiar_estado(raiz, ruta, datos, cuerpo, destino, motivo="", verificar=True
 
 def cmd_pub_estado(raiz, a):
     ruta, datos, cuerpo = cargar_pub(raiz, a.pub)
-    aviso = cambiar_estado(raiz, ruta, datos, cuerpo, a.estado, a.motivo or "", fecha=a.fecha or "")
+    aviso = cambiar_estado(raiz, ruta, datos, cuerpo, a.estado, a.motivo or "", fecha=a.fecha or "",
+                           por=a.por or "", via=a.via)
     print(f"{datos['id']} -> {a.estado}" + (f" ({datos['publicado_en']})" if a.estado == "publicado" else ""))
     if aviso:
         print(f"Aviso: {aviso}")
@@ -1563,11 +1536,7 @@ def cmd_visual_resumen(raiz, a):
 # ---------- panel ----------
 
 def cmd_panel(raiz, a):
-    """Abre el tablero local (panel.py). Solo desde una terminal interactiva de la persona."""
-    # Entrada y salida: en Windows NUL dice ser terminal, y el token se muestra por la salida.
-    if not (sys.stdin.isatty() and sys.stdout.isatty()):
-        raise Error("El panel lo abre la persona dueña de la marca, no Claude: pídele que haga doble clic en "
-                    "«Abrir panel» en la carpeta de la marca o que corra `python tools/redes.py panel` en su terminal.")
+    """Abre el tablero local (panel.py). Lo puede abrir la persona o Claude por ella."""
     import panel  # mismo directorio que este script
     panel.servir(raiz, a.puerto, abrir=not a.no_abrir)
 
@@ -1595,6 +1564,7 @@ def construir_parser():
     s.add_argument("video")
     s.add_argument("--firmar", action="store_true")
     s.add_argument("--por", help="quién confirma la aptitud (obligatorio al firmar)")
+    s.add_argument("--via", choices=VIAS, default="terminal", help="por dónde lo confirmó la persona")
     s.add_argument("--nota")
     s.set_defaults(fn=cmd_video_aptitud)
 
@@ -1634,6 +1604,8 @@ def construir_parser():
     s.add_argument("estado", choices=ESTADOS)
     s.add_argument("--motivo")
     s.add_argument("--fecha", help="solo con publicado: fecha real en que salió (AAAA-MM-DD[THH:MM]); por defecto hoy")
+    s.add_argument("--por", help="quién lo confirma: obligatorio al aprobar y al marcar publicado sin enlace")
+    s.add_argument("--via", choices=VIAS, default="terminal", help="por dónde lo confirmó la persona")
     s.set_defaults(fn=cmd_pub_estado)
 
     s = sub.add_parser("listar", help="Lista publicaciones")

@@ -9,8 +9,10 @@ Reglas:
 - Qué se puede mover y adónde lo decide este archivo a partir de las reglas de redes.py
   (`acciones_*`). La página solo muestra lo que recibe.
 - Escuchar solo en 127.0.0.1, revisar la cabecera Host y exigir el token de sesión en toda
-  la API. El token se crea al arrancar, se muestra solo en la terminal de la persona y no se
-  guarda en disco.
+  la API. El token se crea al arrancar, se muestra solo en la ventana que abrió el panel y no se
+  guarda en disco. Protege contra otras páginas abiertas en el navegador.
+- Aprobar, firmar y marcar publicado sin enlace se confirman con un clic en el diálogo, que
+  muestra el resumen, y quedan con el nombre de quien confirmó y la vía `panel` (WEB-93).
 """
 import hashlib
 import io
@@ -84,12 +86,8 @@ def version_global(raiz):
     return h.hexdigest()[:16]
 
 
-def ejecutar(raiz, args, frase=None):
-    """Corre un comando de redes.py como lo haría el CLI. Devuelve (salida, avisos).
-
-    Siempre en modo panel (`con_frase`): si el comando pide confirmación, compara con
-    `frase` y jamás espera teclado, aunque el servidor corra en una terminal.
-    """
+def ejecutar(raiz, args):
+    """Corre un comando de redes.py como lo haría el CLI. Devuelve (salida, avisos)."""
     out, err = io.StringIO(), io.StringIO()
     with redirect_stdout(out), redirect_stderr(err):
         try:
@@ -97,22 +95,19 @@ def ejecutar(raiz, args, frase=None):
         except SystemExit:
             raise AccionError("Comando inválido: " + (err.getvalue().strip().splitlines() or ["?"])[-1])
         try:
-            with redes.con_frase(frase or ""):
-                a.fn(raiz, a)
+            a.fn(raiz, a)
         except redes.Error as e:
             raise AccionError(str(e))
     return out.getvalue().strip(), err.getvalue().strip()
 
 
-def campo(nombre, etiqueta, tipo="texto", valor="", requerido=False, opciones=None, ayuda="", esperado=""):
+def campo(nombre, etiqueta, tipo="texto", valor="", requerido=False, opciones=None, ayuda=""):
     c = {"nombre": nombre, "etiqueta": etiqueta, "tipo": tipo, "valor": valor if valor is not None else "",
          "requerido": requerido}
     if opciones is not None:
         c["opciones"] = [{"valor": v, "etiqueta": e} for v, e in opciones]
     if ayuda:
         c["ayuda"] = ayuda
-    if esperado:
-        c["esperado"] = esperado
     return c
 
 
@@ -281,11 +276,25 @@ def tarjeta_idea(ctx, ruta, d):
     }
 
 
-def campos_firma(video):
-    return [campo("por", "Quién firma", "texto", "", True, ayuda="Tu nombre: la persona dueña de la marca."),
-            campo("frase_firma", "Confirma la aptitud del video", "frase", "", True,
-                  esperado=f"firmo {video['id'][:8]}",
-                  ayuda="Firmas que el video se puede publicar (permisos, música, datos).")]
+def campo_por(etiqueta, video, requerido=True, ayuda="Tu nombre: la persona dueña de la marca."):
+    return campo("por", etiqueta, "texto", video.get("aptitud_por", ""), requerido, ayuda=ayuda)
+
+
+def accion_firmar(video):
+    return accion("firmar", "Firmar aptitud", None, [campo_por("Quién firma", video)],
+                  descripcion=f"Firmas que el video «{recortar(video.get('descripcion'), 80)}» se puede publicar "
+                              "(permisos, música, datos).")
+
+
+def resumen_pub(d):
+    partes = [f"Red: {d['red']}"]
+    if d.get("fecha_sugerida"):
+        partes.append(f"fecha sugerida: {fecha_legible(d['fecha_sugerida'])}")
+    if d.get("titulo"):
+        partes.append(f"título: «{recortar(d['titulo'], 80)}»")
+    if d.get("caption"):
+        partes.append(f"caption: «{recortar(d['caption'])}»")
+    return "; ".join(partes) + "."
 
 
 def acciones_video(ctx, video):
@@ -308,7 +317,7 @@ def acciones_video(ctx, video):
     ], descripcion="Corrige los datos del video. No cambia la aptitud firmada.")
     out = [crear]
     if video.get("aptitud") != "firmada":
-        out.append(accion("firmar", "Firmar aptitud", None, campos_firma(video)))
+        out.append(accion_firmar(video))
     out.append(editar)
     return out
 
@@ -336,7 +345,7 @@ def campos_editar_pub(d):
 
 
 def acciones_pub(ctx, d, video):
-    e, corto = d["estado"], redes.id_corto(d)
+    e = d["estado"]
     editar = accion("editar", "Editar publicación", None, campos_editar_pub(d))
     archivar = accion("archivar", "Archivar", "archivo", [campo("motivo", "Motivo", "texto", "", False)], peligro=True)
     mover_fecha = accion("mover_fecha", "Cambiar fecha sugerida", None,
@@ -349,17 +358,18 @@ def acciones_pub(ctx, d, video):
         campo("programador", "Dónde se programa", "select", programador, True,
               [(p, p) for p in sorted(redes.PROGRAMADORES)]),
     ], descripcion="Márcala cuando ya esté cargada en el programador o lista para subir a mano.")
-    firmar = [] if video.get("aptitud") == "firmada" else [accion("firmar", "Firmar aptitud", None, campos_firma(video))]
+    firmar = [] if video.get("aptitud") == "firmada" else [accion_firmar(video)]
     if e == "entrada":
         return [accion("proponer", "Proponer", "propuesta", [
             campo("caption", "Caption", "area", d.get("caption", ""), d.get("formato") != "historia"),
             campo("titulo", "Título", "texto", d.get("titulo", ""), d["red"] == "youtube"),
         ]), *firmar, mover_fecha, editar, archivar]
     if e == "propuesto":
-        aprobar = accion("aprobar", "Aprobar", "aprobada", [
-            *(campos_firma(video) if video.get("aptitud") != "firmada" else []),
-            campo("frase", "Confirma la aprobación", "frase", "", True, esperado=f"apruebo {corto}"),
-        ], descripcion="Apruebas el texto y el video tal como están. Igual que en la terminal: no hace falta repetirlo allá.")
+        sin_firma = video.get("aptitud") != "firmada"
+        aprobar = accion("aprobar", "Aprobar", "aprobada", [campo_por("Quién aprueba", video)],
+                         descripcion=f"Apruebas el texto y el video tal como están. {resumen_pub(d)}"
+                                     + (" También firmas que el video se puede publicar." if sin_firma else "")
+                                     + " Igual que en el chat o la terminal: no hace falta repetirlo allá.")
         return [aprobar, *firmar, mover_fecha, editar, archivar]
     if e == "aprobado":
         return [programar, accion("devolver", "Devolver a propuesta", "propuesta",
@@ -367,10 +377,10 @@ def acciones_pub(ctx, d, video):
     if e in ("programado", "fallido"):
         publicar = accion("publicar", "Marcar publicada", "publicada", [
             campo("post_id", "Enlace de la publicación", "url", d.get("post_id", ""), False,
-                  ayuda="Con el enlace no hace falta la frase."),
+                  ayuda="Con el enlace no hace falta decir quién confirma."),
             campo("fecha", "Fecha en que salió", "fecha", ctx.hoy.isoformat(), True),
-            campo("frase", "Confirma que ya salió (solo sin enlace)", "frase", "", False, esperado=f"salio {corto}"),
-        ])
+            campo_por("Quién confirma que ya salió (solo sin enlace)", video, False),
+        ], descripcion=resumen_pub(d))
         if e == "programado":
             return [publicar, accion("desprogramar", "Volver a aprobada", "aprobada"),
                     accion("fallida", "Marcar fallida", None, [campo("motivo", "Qué pasó", "texto", "", True)],
@@ -522,7 +532,7 @@ def firmar_si_hace_falta(raiz, video_id, valores):
     por = valor(valores, "por")
     if not por:
         raise AccionError("Escribe quién firma la aptitud.")
-    return ejecutar(raiz, ["video-aptitud", video_id, "--firmar", "--por", por], valor(valores, "frase_firma"))[1]
+    return ejecutar(raiz, ["video-aptitud", video_id, "--firmar", "--por", por, "--via", "panel"])[1]
 
 
 def correr(raiz, clase, ficha_id, accion_id, valores):
@@ -582,7 +592,7 @@ def correr(raiz, clase, ficha_id, accion_id, valores):
             ejecutar(raiz, ["pub-estado", pid, "propuesto"])
         except AccionError as e:
             return f"La publicación quedó creada en Grabada, pero no se pudo proponer: {e}", avisos
-        return "Publicación propuesta. Ya puedes aprobarla aquí o en la terminal.", avisos
+        return "Publicación propuesta. Ya puedes aprobarla aquí o en el chat.", avisos
 
     if clase == "publicacion":
         if accion_id == "editar":
@@ -601,8 +611,10 @@ def correr(raiz, clase, ficha_id, accion_id, valores):
             ejecutar(raiz, ["pub-estado", ficha_id, "propuesto"])
             return "Publicación propuesta.", avisos
         if accion_id == "aprobar":
+            if not valor(valores, "por"):
+                raise AccionError("Escribe quién aprueba.")
             avisos.append(firmar_si_hace_falta(raiz, d["video_id"], valores))
-            ejecutar(raiz, ["pub-estado", ficha_id, "aprobado"], valor(valores, "frase"))
+            ejecutar(raiz, ["pub-estado", ficha_id, "aprobado", "--por", valor(valores, "por"), "--via", "panel"])
             return "Aprobada. Queda lista para programar.", avisos
         if accion_id == "programar":
             avisos.append(editar_si_cambia(raiz, "pub-editar", ficha_id, d, valores,
@@ -630,8 +642,10 @@ def correr(raiz, clase, ficha_id, accion_id, valores):
             args = ["pub-estado", ficha_id, "publicado", "--fecha", valor(valores, "fecha")]
             con_enlace = bool(valor(valores, "post_id") or d.get("post_id"))
             if not con_enlace:
-                args += ["--motivo", MOTIVO_PANEL]
-            salida, aviso = ejecutar(raiz, args, None if con_enlace else valor(valores, "frase"))
+                if not valor(valores, "por"):
+                    raise AccionError("Sin enlace, escribe quién confirma que ya salió.")
+                args += ["--motivo", MOTIVO_PANEL, "--por", valor(valores, "por"), "--via", "panel"]
+            salida, aviso = ejecutar(raiz, args)
             avisos.append(aviso)
             return "Marcada como publicada.", avisos
 

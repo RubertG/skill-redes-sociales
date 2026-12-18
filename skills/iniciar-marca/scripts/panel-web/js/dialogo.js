@@ -7,7 +7,6 @@ import { avisosDe, boton, insignia, insigniaRed } from './componentes.js';
 import { h, porId } from './dom.js';
 
 const dialogo = () => /** @type {HTMLDialogElement} */ (porId('dialogo'));
-const normalizar = (t) => t.trim().split(/\s+/).join(' ').toLocaleLowerCase('es');
 let contadorCampos = 0;
 
 function mostrar(...hijos) {
@@ -92,34 +91,9 @@ function control(c, id) {
   return i;
 }
 
-function campoFrase(c, id) {
-  const entrada = h('input', {
-    clase: 'campo__control',
-    attrs: { id, name: c.nombre, type: 'text', autocomplete: 'off', spellcheck: 'false', required: c.requerido, 'aria-describedby': `${id}-estado` },
-  });
-  const estado = h('p', { clase: 'frase__estado', attrs: { id: `${id}-estado` } });
-  const actualizar = () => {
-    const ok = normalizar(entrada.value) === normalizar(c.esperado);
-    estado.textContent = ok ? 'Coincide.' : 'Escribe la frase tal cual aparece arriba.';
-    estado.classList.toggle('frase__estado--ok', ok);
-  };
-  entrada.addEventListener('input', actualizar);
-  actualizar();
-  return h(
-    'div',
-    { clase: 'frase' },
-    h('label', { clase: 'campo__etiqueta', attrs: { for: id } }, c.etiqueta, c.requerido && h('span', { clase: 'campo__requerido', texto: ' *' })),
-    c.ayuda && h('p', { clase: 'campo__ayuda', texto: c.ayuda }),
-    h('code', { clase: 'frase__esperada', texto: c.esperado }),
-    entrada,
-    estado,
-  );
-}
-
 function campo(c) {
   contadorCampos += 1;
   const id = `campo-${contadorCampos}`;
-  if (c.tipo === 'frase') return campoFrase(c, id);
   return h(
     'div',
     { clase: 'campo' },
@@ -131,7 +105,7 @@ function campo(c) {
 
 /**
  * Formulario de una acción. Se queda abierto mientras el servidor responde y muestra
- * su error aquí mismo (p. ej. frase incorrecta), sin perder lo escrito.
+ * su error aquí mismo (p. ej. falta un dato), sin perder lo escrito.
  * @param {any} item
  * @param {any} accion
  * @param {(valores: Record<string,string>) => Promise<void>} enviar  lanza Error con mensaje si falla

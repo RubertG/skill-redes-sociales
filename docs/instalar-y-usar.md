@@ -55,10 +55,10 @@ Quitar el marketplace también desinstala sus plugins. Las carpetas de tus marca
 
 Un tablero en el navegador para ver todo lo planificado y moverlo entre estados: Idea, Elegida, Grabada, Propuesta, Aprobada, Programada y Publicada, más un calendario con los espacios y las fechas.
 
-- **Abrirlo:** doble clic en **Abrir panel** en la carpeta de la marca (`Abrir panel.cmd` en Windows, `Abrir panel.command` en macOS), o `python tools/redes.py panel` en tu terminal. Se abre una ventana negra y el navegador. Para cerrarlo, cierra esa ventana.
+- **Abrirlo:** doble clic en **Abrir panel** en la carpeta de la marca (`Abrir panel.cmd` en Windows, `Abrir panel.command` en macOS), o `python tools/redes.py panel` en tu terminal, o pídele a Claude que te lo abra. Se abre el navegador (y, con el doble clic, una ventana negra). Para cerrarlo, cierra esa ventana o pídeselo a Claude.
 - **Volver a entrar:** después de reiniciar el equipo o cerrar sesión, repite el doble clic: el panel no queda corriendo solo. Mientras la ventana siga abierta, `http://127.0.0.1:8740` funciona en el mismo navegador.
-- **Por qué hay una llave:** al abrirse, el panel crea una llave de sesión que solo aparece en esa ventana y viaja en el enlace. Sin ella no se puede leer ni cambiar nada. Por eso Claude no puede abrirlo por ti ni aprobar en tu nombre.
-- **Aprobar una sola vez:** aprueba en el panel o en la terminal con Claude, donde prefieras. Las dos vías escriben la misma ficha y el panel muestra el cambio en unos segundos; no hace falta repetirlo en el otro lado.
+- **Por qué hay una llave:** al abrirse, el panel crea una llave de sesión que solo aparece en esa ventana y viaja en el enlace. Sin ella no se puede leer ni cambiar nada, así otras páginas abiertas en el navegador no pueden tocar tus fichas.
+- **Aprobar una sola vez:** aprueba con un clic en el panel o diciéndole a Claude que sí en el chat (te muestra el resumen y pregunta "¿Lo apruebo?" antes), donde prefieras. Nada se aprueba sin tu sí, y queda anotado quién aprobó y por dónde. Las vías escriben la misma ficha y el panel muestra el cambio en unos segundos; no hace falta repetirlo en el otro lado.
 - **Agregar ideas:** botón **+** en la columna Idea. Pide título y, si los tienes, tipo, de qué trata y gancho; respeta el tope de ideas vivas. Las ideas que agregue Claude también aparecen solas en unos segundos, sin recargar.
 - **Corregir un video:** en la ficha de un video de la columna Grabada, «Editar video» cambia descripción, idea central, origen, ruta y enlace de Drive sin quitar la aptitud firmada. Desde Claude es `video-editar`.
 - **Colores:** toma los de `config/visual.json` (skill `identidad-visual`); sin ese archivo usa un tema neutro.
