@@ -17,7 +17,7 @@ Delivery: step by step; the checklist in WEB-93 is the source of progress. Test 
 - T2 [S3, S5] `redes.py`: drop phrase and TTY check, require `--por`, record who/via; tests. Route: inline. Status: done.
 - T3 [S2, S4] Panel: dialog buttons instead of phrase, open without terminal; tests. Route: inline. Status: done.
 - T4 [S1] Skills `preparar-publicacion`, `registrar-clip`, `programar-y-sincronizar`. Route: inline. Status: done.
-- T5 Docs, version 0.10.0, PR. Route: inline. Status: partial (commit 38e1272; push denied 403, PR pending).
+- T5 Docs, version 0.10.0, PR. Route: inline. Status: done (PR #8).
 
 ## Log
 
